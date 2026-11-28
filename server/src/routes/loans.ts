@@ -1,5 +1,4 @@
 import { Router } from 'express'
-import type { ResultSetHeader } from 'mysql2'
 import { pool } from '../db.js'
 import { calculateLoan } from '../utils/loanCalculations.js'
 import { generateInstallments } from '../utils/loanInstallments.js'
@@ -15,7 +14,7 @@ loansRouter.get('/', async (req, res) => {
       return
     }
 
-    const [rows] = await pool.execute(
+    const { rows } = await pool.query(
       `SELECT l.id, l.name,
         l.principal_amount AS principalAmount,
         l.interest_rate AS interestRate,
@@ -38,7 +37,7 @@ loansRouter.get('/', async (req, res) => {
         WHERE x.loan_id = l.id
           AND x.status <> 'paid'
       )
-      WHERE l.user_id = ?
+      WHERE l.user_id = $1
       ORDER BY l.id DESC`,
       [req.session.user.id],
     )
@@ -66,21 +65,21 @@ loansRouter.get('/:id/installments', async (req, res) => {
       return
     }
 
-    const [rows] = await pool.execute(
+    const { rows } = await pool.query(
       `SELECT
-         li.id,
-         li.installment_number AS installmentNumber,
-         li.due_date AS dueDate,
-         li.amount_due AS amountDue,
-         li.status,
-         li.paid_at AS paidAt,
-         CASE WHEN li.due_date < CURDATE() AND li.status <> 'paid'
-              THEN 1 ELSE 0 END AS overdue
-       FROM loan_installments li
-       INNER JOIN loans l ON l.id = li.loan_id
-       WHERE li.loan_id = ?
-         AND l.user_id = ?
-       ORDER BY li.installment_number ASC`,
+        li.id,
+        li.installment_number AS installmentNumber,
+        li.due_date AS dueDate,
+        li.amount_due AS amountDue,
+        li.status,
+        li.paid_at AS paidAt,
+        CASE WHEN li.due_date < CURRENT_DATE AND li.status <> 'paid'
+          THEN 1 ELSE 0 END AS overdue
+        FROM loan_installments li
+        INNER JOIN loans l ON l.id = li.loan_id
+        WHERE li.loan_id = $1
+          AND l.user_id = $2
+        ORDER BY li.installment_number ASC`,
       [loanId, req.session.user.id],
     )
 
@@ -153,10 +152,10 @@ loansRouter.post('/', async (req, res) => {
       return
     }
 
-    const connection = await pool.getConnection()
+    const client = await pool.connect()
     try {
-      await connection.beginTransaction()
-      const [result] = await connection.execute<ResultSetHeader>(
+      await client.query('BEGIN')
+      const result = await client.query(
         `INSERT INTO loans (
           user_id,
           name,
@@ -170,7 +169,8 @@ loansRouter.post('/', async (req, res) => {
           first_due_date,
           notes
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        RETURNING id`,
         [
           req.session.user.id,
           name.trim(),
@@ -187,16 +187,16 @@ loansRouter.post('/', async (req, res) => {
       )
 
       for (const installment of installments) {
-        await connection.execute(
+        await client.query(
           `INSERT INTO loan_installments (
             loan_id,
             installment_number,
             due_date,
             amount_due
           )
-          VALUES (?, ?, ?, ?)`,
+          VALUES ($1, $2, $3, $4)`,
           [
-            result.insertId,
+            result.rows[0].id,
             installment.installmentNumber,
             installment.dueDate,
             installment.amountDue,
@@ -204,16 +204,16 @@ loansRouter.post('/', async (req, res) => {
         )
       }
 
-      await connection.commit()
+      await client.query('COMMIT')
 
       res.status(201).json({
         message: 'Loan and installments saved successfully!',
       })
     } catch (error) {
-      await connection.rollback()
+      await client.query('ROLLBACK')
       throw error
     } finally {
-      connection.release()
+      client.release()
     }
   } catch (error) {
     console.error(error)
@@ -239,18 +239,21 @@ loansRouter.post('/:loanId/installments/:installmentId/pay', async (req, res) =>
       return
     }
 
-    const [result] = await pool.execute<ResultSetHeader>(
+    const result = await pool.query(
       `UPDATE loan_installments li
-       INNER JOIN loans l ON l.id = li.loan_id
-       SET li.status = 'paid', li.paid_at = NOW()
-       WHERE li.id = ?
-         AND li.loan_id = ?
-         AND l.user_id = ?
-         AND li.status = 'pending'`,
+      SET status = 'paid',
+          paid_at = NOW()
+      FROM loans l
+      WHERE l.id = li.loan_id
+        AND li.id = $1
+        AND li.loan_id = $2
+        AND l.user_id = $3
+        AND li.status = 'pending'
+      RETURNING li.id`,
       [installmentId, loanId, req.session.user.id],
     )
 
-    if (result.affectedRows === 0) {
+    if (result.rowCount === 0) {
       res.status(409).json({
         error: 'Installment not found, not yours, or already paid.',
       })
@@ -278,18 +281,21 @@ loansRouter.post('/:loanId/installments/:installmentId/unpay', async (req, res) 
     const loanId = Number(req.params.loanId)
     const installmentId = Number(req.params.installmentId)
 
-    const [result] = await pool.execute<ResultSetHeader>(
+    const result = await pool.query(
       `UPDATE loan_installments li
-       INNER JOIN loans l ON l.id = li.loan_id
-       SET li.status = 'pending', li.paid_at = NULL
-       WHERE li.id = ?
-         AND li.loan_id = ?
-         AND l.user_id = ?
-         AND li.status = 'paid'`,
+      SET status = 'pending',
+          paid_at = NULL
+      FROM loans l
+      WHERE l.id = li.loan_id
+        AND li.id = $1
+        AND li.loan_id = $2
+        AND l.user_id = $3
+        AND li.status = 'paid'
+      RETURNING li.id`,
       [installmentId, loanId, req.session.user.id],
     )
 
-    if (result.affectedRows === 0) {
+    if (result.rowCount === 0) {
       res.status(409).json({ error: 'Installment not found or already unpaid.' })
       return
     }

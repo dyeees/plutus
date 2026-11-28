@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Receipt, Plus, Check, ShieldCheck } from "lucide-react";
 
-import { getBills, payBillOccurrence } from '../services/bills'
-import { getLoans, payLoanInstallment } from '../services/loans'
+import { getBills, payBillOccurrence, cachedBills } from '../services/bills'
+import { getLoans, payLoanInstallment, cachedLoans } from '../services/loans'
 import { formatMoney, formatLongDate } from '../lib/format'
 
 type DashboardProps = {
@@ -10,9 +10,9 @@ type DashboardProps = {
 };
 
 export default function Dashboard({ navigate }: DashboardProps) {
-  const [bills, setBills] = useState<any[]>([])
-  const [loans, setLoans] = useState<any[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const [bills, setBills] = useState<any[]>(cachedBills ?? [])
+  const [loans, setLoans] = useState<any[]>(cachedLoans ?? [])
+  const [isLoading, setIsLoading] = useState(!cachedBills || !cachedLoans)
   const [error, setError] = useState('')
 
   useEffect(() => {

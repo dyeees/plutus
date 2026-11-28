@@ -10,6 +10,8 @@ type LoanData = {
   notes: string
 }
 
+export let cachedLoans: any[] | null = null
+
 export async function saveLoan(data: LoanData) {
   const response = await fetch(`${API_URL}/loans`, {
     method: 'POST',
@@ -38,6 +40,7 @@ export async function getLoans() {
     throw new Error(result.error || 'Failed to fetch loans.')
   }
 
+  cachedLoans = result
   return result
 }
 

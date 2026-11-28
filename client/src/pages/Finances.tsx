@@ -4,8 +4,8 @@ import { Search, X, ChevronRight, Check, Receipt, Plus } from "lucide-react";
 import { CLASSIFICATIONS } from './RecordForm'
 import Dropdown from '../components/Dropdown';
 
-import { getBills } from '../services/bills'
-import { getLoans } from '../services/loans'
+import { getBills, cachedBills } from '../services/bills'
+import { getLoans, cachedLoans } from '../services/loans'
 import { formatMoney, formatDate, formatCategory } from '../lib/format'
 
 type FinancesProps = {
@@ -35,8 +35,8 @@ export default function Finances({ navigate }: FinancesProps) {
   const sortValue = (label: string) =>
     SORT_OPTIONS.find(o => o.label === label)?.value ?? SORT_OPTIONS[0].value
 
-  const [bills, setBills] = useState<any[]>([])
-  const [loans, setLoans] = useState<any[]>([])
+  const [bills, setBills] = useState<any[]>(cachedBills ?? [])
+  const [loans, setLoans] = useState<any[]>(cachedLoans ?? [])
 
   const fetchRecords = useCallback(async () => {
     try {

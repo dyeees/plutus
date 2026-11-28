@@ -9,6 +9,8 @@ type BillData = {
   notes: string
 }
 
+export let cachedBills: any[] | null = null
+
 export async function saveBill(data: BillData) {
   const response = await fetch(`${API_URL}/bills`, {
     method: 'POST',
@@ -39,6 +41,7 @@ export async function getBills() {
     throw new Error(result.error || 'Failed to fetch bills.')
   }
 
+  cachedBills = result
   return result
 }
 

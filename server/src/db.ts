@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 const { Pool } = pg
+pg.types.setTypeParser(1082, (val: string) => val)
 
 export const pool = new Pool({
   connectionString: config.db.url,

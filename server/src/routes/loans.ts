@@ -16,18 +16,18 @@ loansRouter.get('/', async (req, res) => {
 
     const { rows } = await pool.query(
       `SELECT l.id, l.name,
-        l.principal_amount AS principalAmount,
-        l.interest_rate AS interestRate,
-        l.duration_months AS durationMonths,
-        l.total_interest AS totalInterest,
-        l.total_repayment AS totalRepayment,
-        l.installment_count AS installmentCount,
-        l.first_due_date AS firstDueDate,
+        l.principal_amount AS "principalAmount",
+        l.interest_rate AS "interestRate",
+        l.duration_months AS "durationMonths",
+        l.total_interest AS "totalInterest",
+        l.total_repayment AS "totalRepayment",
+        l.installment_count AS "installmentCount",
+        l.first_due_date AS "firstDueDate",
         l.recurrence, l.notes,
-        li.id AS installmentId,
+        li.id AS "installmentId",
         li.status AS status,
-        li.due_date AS dueDate,
-        li.amount_due AS amountDue
+        li.due_date AS "dueDate",
+        li.amount_due AS "amountDue"
       FROM loans l
       LEFT JOIN loan_installments li
         ON li.loan_id = l.id
@@ -68,11 +68,11 @@ loansRouter.get('/:id/installments', async (req, res) => {
     const { rows } = await pool.query(
       `SELECT
         li.id,
-        li.installment_number AS installmentNumber,
-        li.due_date AS dueDate,
-        li.amount_due AS amountDue,
+        li.installment_number AS "installmentNumber",
+        li.due_date AS "dueDate",
+        li.amount_due AS "amountDue",
         li.status,
-        li.paid_at AS paidAt,
+        li.paid_at AS "paidAt",
         CASE WHEN li.due_date < CURRENT_DATE AND li.status <> 'paid'
           THEN 1 ELSE 0 END AS overdue
         FROM loan_installments li

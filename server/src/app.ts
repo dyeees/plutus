@@ -2,7 +2,7 @@ import express from 'express'
 import type { NextFunction, Request, Response } from 'express'
 import cors from 'cors'
 import session from 'express-session'
-import MySQLStoreFactory from 'express-mysql-session'
+import connectPgSimple from 'connect-pg-simple'
 
 import { config } from './config.js'
 import { pool } from './db.js'
@@ -10,8 +10,8 @@ import { authRouter } from './routes/auth.js'
 import { billsRouter } from './routes/bills.js'
 import { loansRouter } from './routes/loans.js'
 
-const MySQLStore = MySQLStoreFactory(session)
-const sessionStore = new MySQLStore({}, pool as any)
+const PgSession = connectPgSimple(session)
+const sessionStore = new PgSession({pool, createTableIfMissing: true})
 
 export const app = express()
 app.use(

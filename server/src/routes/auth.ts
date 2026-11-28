@@ -17,10 +17,10 @@ authRouter.post('/signup', async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 12)
 
-    await pool.execute(
+    await pool.query(    
       `INSERT INTO users (name, email, password_hash)
-       VALUES (?, ?, ?)`,
-      [name, email, passwordHash],
+      VALUES ($1, $2, $3)`    ,
+      [name, email, passwordHash    ],
     )
 
     res.status(201).json({
@@ -51,15 +51,15 @@ authRouter.post('/login', async (req, res) => {
       return
     }
 
-    const [rows] = await pool.execute(
+    const result = await pool.query(
       `SELECT id, name, email, password_hash
-       FROM users
-       WHERE email = ?
-       LIMIT 1`,
+      FROM users
+      WHERE email = $1
+      LIMIT 1`,
       [normalizedEmail],
     )
 
-    const users = rows as {
+    const users = result.rows as {
       id: number
       name: string
       email: string

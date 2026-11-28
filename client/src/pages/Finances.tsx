@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { Search, X, ChevronRight, Check } from "lucide-react";
+import { Search, X, ChevronRight, Check, Receipt, Plus } from "lucide-react";
 
 import { CLASSIFICATIONS } from './RecordForm'
 import Dropdown from '../components/Dropdown';
@@ -178,9 +178,9 @@ export default function Finances({ navigate }: FinancesProps) {
             </span>
 
             {[
-              { id: 'all', label: 'All(0)' },
-              { id: 'unpaid', label: 'Pending(0)' },
-              { id: 'paid', label: 'Settled(0)' },
+              { id: 'all', label: 'All (0)' },
+              { id: 'unpaid', label: 'Pending (0)' },
+              { id: 'paid', label: 'Settled (0)' },
             ].map(tab => (
               <button
                 key={tab.id}
@@ -206,112 +206,132 @@ export default function Finances({ navigate }: FinancesProps) {
       </div>
 
       {/* Table */}
-      <div className="border border-black/10 bg-[#EFECE4] rounded-sm overflow-x-auto">
-        <table className="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr className="border-b border-black/10 bg-[#E2DED4] text-[#4A6358] font-mono uppercase tracking-[0.15em] text-[10px]">
-              <th className="py-3 px-4 w-14">Status</th>
-              <th className="py-3 px-4">Due Date</th>
-              <th className="py-3 px-4">Payee / Obligation</th>
-              <th className="py-3 px-4">Category</th>
-              <th className="py-3 px-4">Recurrence</th>
-              <th className="py-3 px-4 text-right">Amount</th>
-              <th className="py-3 px-4 text-center">Audit</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {sortedRecords.map(record => (
-              <tr
-                onClick={() => navigate('record-detail', { record, returnTo: 'finances' })}
-                key={`${record.type}-${record.id}-${record.occurrenceId ?? record.installmentId ?? 0}`}
-                className="border-b border-black/5 hover:bg-[#E8E4DA] transition-colors group cursor-pointer"
-              >
-                <td className="py-3.5 px-4 text-center" onClick={e => e.stopPropagation()}>
-                  <div
-                    title={record.status === 'paid' ? 'Settled' : 'Pending'}
-                    aria-label={record.status === 'paid' ? 'Settled' : 'Pending'}
-                    className={`w-4 h-4 mx-auto rounded-xs border flex items-center justify-center ${
-                      record.status === 'paid'
-                        ? 'bg-[#2E7D52] border-[#2E7D52] text-white'
-                        : 'border-black/20 bg-white/50 text-transparent'
-                    }`}
-                  >
-                    <Check className="w-3 h-3 stroke-3" />
-                  </div>
-                </td>
-
-                <td className="py-3.5 px-4 font-mono text-[#4A6358] whitespace-nowrap">
-                  {formatDate(record.dueDate)}
-                </td>
-
-                <td className="py-3.5 px-4">
-                  <div className="font-medium text-[#1E2D26]">
-                    {record.name}
-                  </div>
-                  {record.notes && (
-                    <div className="text-[11px] text-[#7A9488] font-mono truncate max-w-xs mt-0.5">
-                      {record.notes}
-                    </div>
-                  )}
-                </td>
-
-                <td className="py-3.5 px-4">
-                  {(() => {
-                    const cat = formatCategory[record.classification as keyof typeof formatCategory]
-                    return cat ? (
-                      <span
-                        style={{ color: cat.color, backgroundColor: cat.bg, borderColor: cat.border }}
-                        className="inline-block px-2 py-0.5 text-[11px] font-mono font-medium rounded-xs border"
-                      >
-                        {cat.label}
-                      </span>
-                    ) : (
-                      <span className="text-[#4A6358]">{record.classification}</span>
-                    )
-                  })()}
-                </td>
-
-                <td className="py-3.5 px-4 font-mono text-[#4A6358] whitespace-nowrap">
-                  {record.recurrence}
-                </td>
-
-                <td className="py-3.5 px-4 text-right font-mono font-semibold tabular-numbers text-sm text-[#1E2D26] whitespace-nowrap">
-                  {formatMoney(Number(record.amount))}
-                  <div
-                    className={`text-[9px] font-mono uppercase tracking-wider mt-0.5 ${
-                      record.isPaid ? 'text-[#2E7D52]' :
-                      record.isOverdue ? 'text-[#C0392B]' :
-                      record.status === 'upcoming' ? 'text-[#0284C7]' :
-                      'text-[#C8860A]'
-                    }`}
-                  >
-                    {record.isPaid ? 'Settled' :
-                    record.isOverdue ? 'Overdue' :
-                    record.status === 'upcoming' ? 'Upcoming' :
-                    'Pending'}
-                  </div>
-                </td>
-
-                <td className="py-3.5 px-4 text-center">
-                  <ChevronRight className="w-4 h-4 text-[#7A9488] mx-auto" />
-                </td>
+      {records.length === 0 ? (
+        <div className="border border-black/10 bg-[#EFECE4] rounded-sm p-10 text-center space-y-4">
+          <div className="w-12 h-12 border border-black/10 bg-[#E8E4DA] text-[#4A6358] rounded-sm flex items-center justify-center mx-auto">
+            <Receipt className="w-6 h-6 stroke-[1.5]" />
+          </div>
+          <div className="max-w-md mx-auto space-y-1.5">
+            <h3 className="font-serif text-lg text-[#1E2D26]">No commitments recorded</h3>
+            <p className="font-mono text-xs text-[#4A6358] leading-relaxed">
+              Your ledger is currently clear. Record your monthly obligations to start tracking due dates.
+            </p>
+          </div>
+          <button
+            onClick={() => navigate('add-record', { returnTo: 'dashboard' })}
+            className="inline-flex items-center gap-1.5 bg-[#386D59] hover:bg-[#2F5C4A] text-white text-xs font-semibold px-4 py-2 rounded-sm transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" /> Record First Bill
+          </button>
+        </div>
+      ) : (
+        <div className="border border-black/10 bg-[#EFECE4] rounded-sm overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-black/10 bg-[#E2DED4] text-[#4A6358] font-mono uppercase tracking-[0.15em] text-[10px]">
+                <th className="py-3 px-4 w-14">Status</th>
+                <th className="py-3 px-4">Due Date</th>
+                <th className="py-3 px-4">Payee / Obligation</th>
+                <th className="py-3 px-4">Category</th>
+                <th className="py-3 px-4">Recurrence</th>
+                <th className="py-3 px-4 text-right">Amount</th>
+                <th className="py-3 px-4 text-center">Audit</th>
               </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="border-t-2 border-black/12 bg-[#E2DED4] font-mono text-xs">
-              <td colSpan={5} className="py-3 px-4 text-[#4A6358] uppercase tracking-wider">
-                Summary Total ({sortedRecords.length} records)
-              </td>
-              <td className="py-3 px-4 text-right font-mono font-semibold tabular-numbers text-sm text-[#1E2D26]">
-                {formatMoney(sortedRecords.reduce((total, record) => total + Number(record.amount || 0), 0))}
-              </td>
-              <td></td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+            </thead>
+
+            <tbody>
+              {sortedRecords.map(record => (
+                <tr
+                  onClick={() => navigate('record-detail', { record, returnTo: 'finances' })}
+                  key={`${record.type}-${record.id}-${record.occurrenceId ?? record.installmentId ?? 0}`}
+                  className="border-b border-black/5 hover:bg-[#E8E4DA] transition-colors group cursor-pointer"
+                >
+                  <td className="py-3.5 px-4 text-center" onClick={e => e.stopPropagation()}>
+                    <div
+                      title={record.status === 'paid' ? 'Settled' : 'Pending'}
+                      aria-label={record.status === 'paid' ? 'Settled' : 'Pending'}
+                      className={`w-4 h-4 mx-auto rounded-xs border flex items-center justify-center ${
+                        record.status === 'paid'
+                          ? 'bg-[#2E7D52] border-[#2E7D52] text-white'
+                          : 'border-black/20 bg-white/50 text-transparent'
+                      }`}
+                    >
+                      <Check className="w-3 h-3 stroke-3" />
+                    </div>
+                  </td>
+
+                  <td className="py-3.5 px-4 font-mono text-[#4A6358] whitespace-nowrap">
+                    {formatDate(record.dueDate)}
+                  </td>
+
+                  <td className="py-3.5 px-4">
+                    <div className="font-medium text-[#1E2D26]">
+                      {record.name}
+                    </div>
+                    {record.notes && (
+                      <div className="text-[11px] text-[#7A9488] font-mono truncate max-w-xs mt-0.5">
+                        {record.notes}
+                      </div>
+                    )}
+                  </td>
+
+                  <td className="py-3.5 px-4">
+                    {(() => {
+                      const cat = formatCategory[record.classification as keyof typeof formatCategory]
+                      return cat ? (
+                        <span
+                          style={{ color: cat.color, backgroundColor: cat.bg, borderColor: cat.border }}
+                          className="inline-block px-2 py-0.5 text-[11px] font-mono font-medium rounded-xs border"
+                        >
+                          {cat.label}
+                        </span>
+                      ) : (
+                        <span className="text-[#4A6358]">{record.classification}</span>
+                      )
+                    })()}
+                  </td>
+
+                  <td className="py-3.5 px-4 font-mono text-[#4A6358] whitespace-nowrap">
+                    {record.recurrence}
+                  </td>
+
+                  <td className="py-3.5 px-4 text-right font-mono font-semibold tabular-numbers text-sm text-[#1E2D26] whitespace-nowrap">
+                    {formatMoney(Number(record.amount))}
+                    <div
+                      className={`text-[9px] font-mono uppercase tracking-wider mt-0.5 ${
+                        record.isPaid ? 'text-[#2E7D52]' :
+                        record.isOverdue ? 'text-[#C0392B]' :
+                        record.status === 'upcoming' ? 'text-[#0284C7]' :
+                        'text-[#C8860A]'
+                      }`}
+                    >
+                      {record.isPaid ? 'Settled' :
+                      record.isOverdue ? 'Overdue' :
+                      record.status === 'upcoming' ? 'Upcoming' :
+                      'Pending'}
+                    </div>
+                  </td>
+
+                  <td className="py-3.5 px-4 text-center">
+                    <ChevronRight className="w-4 h-4 text-[#7A9488] mx-auto" />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="border-t-2 border-black/12 bg-[#E2DED4] font-mono text-xs">
+                <td colSpan={5} className="py-3 px-4 text-[#4A6358] uppercase tracking-wider">
+                  Summary Total ({sortedRecords.length} records)
+                </td>
+                <td className="py-3 px-4 text-right font-mono font-semibold tabular-numbers text-sm text-[#1E2D26]">
+                  {formatMoney(sortedRecords.reduce((total, record) => total + Number(record.amount || 0), 0))}
+                </td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
     </div>
   )
 }

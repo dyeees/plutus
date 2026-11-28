@@ -1,6 +1,4 @@
-
 import { Router } from 'express'
-import type { ResultSetHeader } from 'mysql2'
 import { pool } from '../db.js'
 
 export const billsRouter = Router()
@@ -14,7 +12,7 @@ billsRouter.get('/', async (req, res) => {
       return
     }
 
-    const [rows] = await pool.execute(
+    const result = await pool.query(
       `SELECT
         b.id,
         b.name,
@@ -22,19 +20,18 @@ billsRouter.get('/', async (req, res) => {
         b.classification,
         b.recurrence,
         b.notes,
-        COALESCE(bo.due_date, b.due_date) AS dueDate,
+        COALESCE(bo.due_date, b.due_date) AS "dueDate",
         COALESCE(bo.status, 'pending') AS status,
-        bo.paid_at AS paidAt,
-        bo.id AS occurrenceId,
-        bo.occurrence_number AS occurrenceNumber
+        bo.paid_at AS "paidAt",
+        bo.id AS "occurrenceId",
+        bo.occurrence_number AS "occurrenceNumber"
       FROM bills b
       LEFT JOIN bill_occurrences bo ON bo.bill_id = b.id
-      WHERE b.user_id = ?
+      WHERE b.user_id = $1
       ORDER BY COALESCE(bo.due_date, b.due_date) DESC, b.id DESC`,
       [req.session.user.id],
     )
-
-    res.json(rows)
+    res.json(result.rows)
   } catch (error) {
     console.error(error)
     res.status(500).json({
@@ -77,14 +74,14 @@ billsRouter.post('/', async (req, res) => {
       return
     }
 
-    const connection = await pool.getConnection()
+    const client = await pool.connect()
     try {
-      await connection.beginTransaction()
-
-      const [result] = await connection.execute<ResultSetHeader>(
+      await client.query('BEGIN')
+      const result = await client.query(
         `INSERT INTO bills
           (user_id, name, amount, classification, due_date, recurrence, notes)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        RETURNING id`,
         [
           req.session.user.id,
           name.trim(),
@@ -95,25 +92,26 @@ billsRouter.post('/', async (req, res) => {
           notes || null,
         ],
       )
+      const billId = result.rows[0].id
 
-      await connection.execute(
+      await client.query(
         `INSERT INTO bill_occurrences
           (bill_id, occurrence_number, due_date, amount_due, status)
-         VALUES (?, 1, ?, ?, 'upcoming')`,
-        [result.insertId, dueDate, Number(amount)],
+        VALUES ($1, 1, $2, $3, 'upcoming')`,
+        [billId, dueDate, Number(amount)],
       )
 
-      await connection.commit()
+      await client.query('COMMIT')
 
       res.status(201).json({
         message: 'Bill and occurrence saved successfully!',
-        billId: result.insertId,
+        billId,
       })
     } catch (error) {
-      await connection.rollback()
+      await client.query('ROLLBACK')
       throw error
     } finally {
-      connection.release()
+      client.release()
     }
   } catch (error) {
     console.error(error)
@@ -153,18 +151,17 @@ billsRouter.patch('/:billId/occurrences/:occurrenceId', async (req, res) => {
       return
     }
 
-    const [occurrenceRows] = await pool.execute(
+    const occurrenceResult = await pool.query(
       `SELECT bo.id, bo.status
-       FROM bill_occurrences bo
-       INNER JOIN bills b ON b.id = bo.bill_id
-       WHERE bo.id = ?
-         AND bo.bill_id = ?
-         AND b.user_id = ?`,
+      FROM bill_occurrences bo
+      INNER JOIN bills b ON b.id = bo.bill_id
+      WHERE bo.id = $1
+        AND bo.bill_id = $2
+        AND b.user_id = $3`,
       [occurrenceId, billId, req.session.user.id],
     )
 
-    const occurrence = (occurrenceRows as any[])[0]
-
+    const occurrence = occurrenceResult.rows[0]
     if (!occurrence) {
       res.status(404).json({
         error: 'Occurrence not found.',
@@ -179,10 +176,10 @@ billsRouter.patch('/:billId/occurrences/:occurrenceId', async (req, res) => {
       return
     }
 
-    await pool.execute(
+    await pool.query(
       `UPDATE bill_occurrences
-       SET amount_due = ?, status = 'pending'
-       WHERE id = ?`,
+      SET amount_due = $1, status = 'pending'
+      WHERE id = $2`,
       [Number(amount), occurrenceId],
     )
 
@@ -209,85 +206,100 @@ billsRouter.post('/:billId/occurrences/:occurrenceId/pay', async (req, res) => {
   const billId = Number(req.params.billId)
   const occurrenceId = Number(req.params.occurrenceId)
 
-  const connection = await pool.getConnection()
+  const client = await pool.connect()
 
   try {
-    await connection.beginTransaction()
+    await client.query('BEGIN')
 
-    const [rows] = await connection.execute(
+    const result = await client.query(
       `SELECT bo.status, bo.occurrence_number, b.recurrence
-       FROM bill_occurrences bo
-       INNER JOIN bills b ON b.id = bo.bill_id
-       WHERE bo.id = ? AND bo.bill_id = ? AND b.user_id = ?
-       FOR UPDATE`,
+      FROM bill_occurrences bo
+      INNER JOIN bills b ON b.id = bo.bill_id
+      WHERE bo.id = $1 AND bo.bill_id = $2 AND b.user_id = $3
+      FOR UPDATE`,
       [occurrenceId, billId, req.session.user.id],
     )
 
-    const occurrence = (rows as any[])[0]
-
+    const occurrence = result.rows[0]
     if (!occurrence) {
-      await connection.rollback()
+      await client.query('ROLLBACK')
       res.status(404).json({ error: 'Occurrence not found.' })
       return
     }
 
     if (occurrence.status === 'paid') {
-      await connection.execute(
-        `UPDATE bill_occurrences SET status = 'pending', paid_at = NULL WHERE id = ?`,
+      await client.query(
+        `UPDATE bill_occurrences
+        SET status = 'pending', paid_at = NULL
+        WHERE id = $1`,
         [occurrenceId],
       )
 
-      await connection.execute(
+      await client.query(
         `DELETE FROM bill_occurrences
-         WHERE bill_id = ? AND occurrence_number = ? + 1 AND status = 'upcoming'`,
+        WHERE bill_id = $1
+          AND occurrence_number = $2 + 1
+          AND status = 'upcoming'`,
         [billId, occurrence.occurrence_number],
       )
 
-      await connection.commit()
+      await client.query('COMMIT')
       res.json({ action: 'unpaid', occurrenceId, nextOccurrenceNumber: occurrence.occurrence_number + 1 })
     } else {
-      await connection.execute(
-        `UPDATE bill_occurrences SET status = 'paid', paid_at = NOW() WHERE id = ?`,
+      await client.query(
+        `UPDATE bill_occurrences
+        SET status = 'paid', paid_at = CURRENT_TIMESTAMP
+        WHERE id = $1`,
         [occurrenceId],
       )
 
       let newOccurrence: any = null
       if (occurrence.recurrence !== 'One-time') {
-        const [insertRes]: any = await connection.execute(
+        const insertResult = await client.query(
           `INSERT INTO bill_occurrences
-             (bill_id, occurrence_number, due_date, amount_due, status)
-           SELECT ?, COALESCE(MAX(occurrence_number), 0) + 1,
-             CASE ?
-               WHEN 'Weekly'     THEN DATE_ADD(MAX(due_date), INTERVAL 7 DAY)
-               WHEN 'Bi-weekly'  THEN DATE_ADD(MAX(due_date), INTERVAL 14 DAY)
-               WHEN 'Monthly'    THEN DATE_ADD(MAX(due_date), INTERVAL 1 MONTH)
-               WHEN 'Quarterly'  THEN DATE_ADD(MAX(due_date), INTERVAL 3 MONTH)
-               WHEN 'Semiannual' THEN DATE_ADD(MAX(due_date), INTERVAL 6 MONTH)
-               WHEN 'Annually'   THEN DATE_ADD(MAX(due_date), INTERVAL 1 YEAR)
-             END,
-             NULL, 'upcoming'
-           FROM bill_occurrences
-           WHERE bill_id = ?`,
-          [billId, occurrence.recurrence, billId],
+            (bill_id, occurrence_number, due_date, amount_due, status)
+          SELECT
+            $1,
+            COALESCE(MAX(occurrence_number), 0) + 1,
+            CASE $2
+              WHEN 'Weekly'     THEN MAX(due_date) + INTERVAL '7 days'
+              WHEN 'Bi-weekly'  THEN MAX(due_date) + INTERVAL '14 days'
+              WHEN 'Monthly'    THEN MAX(due_date) + INTERVAL '1 month'
+              WHEN 'Quarterly'  THEN MAX(due_date) + INTERVAL '3 months'
+              WHEN 'Semiannual' THEN MAX(due_date) + INTERVAL '6 months'
+              WHEN 'Annually'   THEN MAX(due_date) + INTERVAL '1 year'
+            END,
+            NULL,
+            'upcoming'
+          FROM bill_occurrences
+          WHERE bill_id = $1
+          RETURNING id`,
+          [billId, occurrence.recurrence],
         )
 
-        const [createdRows]: any = await connection.execute(
-          `SELECT id AS occurrenceId, occurrence_number AS occurrenceNumber, due_date AS dueDate, amount_due AS amount, status
-           FROM bill_occurrences WHERE id = ?`,
-          [insertRes.insertId],
+        const createdResult = await client.query(
+          `SELECT
+            id AS "occurrenceId",
+            occurrence_number AS "occurrenceNumber",
+            due_date AS "dueDate",
+            amount_due AS amount,
+            status
+          FROM bill_occurrences
+          WHERE id = $1`,
+          [insertResult.rows[0].id],
         )
-        newOccurrence = createdRows[0]
+        newOccurrence = createdResult.rows[0]
       }
 
-      await connection.commit()
+      await client.query('COMMIT')
       res.json({ action: 'paid', occurrenceId, newOccurrence })
     }
   } catch (error) {
-    await connection.rollback()
+    await client.query('ROLLBACK')
     console.error(error)
     res.status(500).json({ error: 'Internal server error' })
   } finally {
-    connection.release()
+    client.release()
   }
 })
 
@@ -300,46 +312,51 @@ billsRouter.post('/:billId/occurrences/:occurrenceId/unpay', async (req, res) =>
   const billId = Number(req.params.billId)
   const occurrenceId = Number(req.params.occurrenceId)
 
-  const connection = await pool.getConnection()
+  const client = await pool.connect()
   try {
-    await connection.beginTransaction()
+    await client.query('BEGIN')
 
-    const [rows] = await connection.execute(
+    const result = await client.query(
       `SELECT bo.occurrence_number
-       FROM bill_occurrences bo
-       INNER JOIN bills b ON b.id = bo.bill_id
-       WHERE bo.id = ? AND bo.bill_id = ? AND b.user_id = ? AND bo.status = 'paid'
-       FOR UPDATE`,
+      FROM bill_occurrences bo
+      INNER JOIN bills b ON b.id = bo.bill_id
+      WHERE bo.id = $1
+        AND bo.bill_id = $2
+        AND b.user_id = $3
+        AND bo.status = 'paid'
+      FOR UPDATE`,
       [occurrenceId, billId, req.session.user.id],
     )
 
-    const occurrence = (rows as any[])[0]
+    const occurrence = result.rows[0]
     if (!occurrence) {
-      await connection.rollback()
+      await client.query('ROLLBACK')
       res.status(404).json({ error: 'Paid occurrence not found.' })
       return
     }
 
-    await connection.execute(
-      `UPDATE bill_occurrences SET status = 'pending', paid_at = NULL WHERE id = ?`,
+    await client.query(
+      `UPDATE bill_occurrences
+      SET status = 'pending', paid_at = NULL
+      WHERE id = $1`,
       [occurrenceId],
     )
 
-    await connection.execute(
+    await client.query(
       `DELETE FROM bill_occurrences
-       WHERE bill_id = ?
-         AND occurrence_number = ? + 1
-         AND status = 'upcoming'`,
+      WHERE bill_id = $1
+        AND occurrence_number = $2 + 1
+        AND status = 'upcoming'`,
       [billId, occurrence.occurrence_number],
     )
 
-    await connection.commit()
+    await client.query('COMMIT')
     res.json({ message: 'Occurrence marked as unpaid.', occurrenceId, status: 'pending' })
   } catch (error) {
-    await connection.rollback()
+    await client.query('ROLLBACK')
     console.error(error)
     res.status(500).json({ error: 'Internal server error' })
   } finally {
-    connection.release()
+    client.release()
   }
 })

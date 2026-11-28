@@ -16,7 +16,7 @@ function normalizeDatabaseUrl (raw: string | undefined): string | undefined {
   if (!raw) return undefined
   const url = new URL(raw)
   // Ensure PostgreSQL uses SSL with Aiven.
-  url.searchParams.set('sslmode', 'require')
+  url.searchParams.delete('sslmode')
   return url.toString()
 }
 

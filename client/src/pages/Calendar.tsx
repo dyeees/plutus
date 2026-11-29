@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, CalendarIcon } from "lucide-react"
 import { getBills, cachedBills } from '../services/bills'
 import { getLoans, cachedLoans } from '../services/loans'
 
-import { formatMoney } from '../lib/format'
+import { formatMoney, formatCategory } from '../lib/format'
 
 type CalendarProps = {
   navigate: (screen: string, params?: { returnTo?: string; record?: any }) => void
@@ -268,7 +268,63 @@ export default function Calendar({ navigate }: CalendarProps) {
               </div>
             ) : (
               <div className="space-y-3">
-              
+                {activeDayBills.map(bill => {
+                  const catKey = (bill.classification || 'Housing') as keyof typeof formatCategory
+                  const catConfig = formatCategory[catKey] ?? formatCategory.Housing
+                  return (
+                    <div
+                      key={bill.id}
+                      className="p-3 bg-white border border-black/10 rounded-sm space-y-2.5 hover:border-black/20 transition-colors shadow-sm"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h4
+                            onClick={() => navigate('record-detail', { record: bill, returnTo: 'calendar' })}
+                            className="font-serif text-base text-[#1E2D26] hover:text-[#C8860A] cursor-pointer transition-colors"
+                          >
+                            {bill.name}
+                          </h4>
+                          <span
+                            className="font-mono text-[10px] px-1.5 py-0.5 rounded-xs border mt-1 inline-block"
+                            style={{
+                              color: catConfig.color,
+                              backgroundColor: catConfig.bg,
+                              borderColor: catConfig.border,
+                            }}
+                          >
+                            {catConfig.label}
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <span className="font-mono text-sm font-semibold tabular-numbers text-[#1E2D26] block">
+                            {formatMoney(bill.amount)}
+                          </span>
+                          <span
+                            className={`block mt-2.5 font-mono text-[10px] uppercase tracking-wider ${
+                              bill.isPaid ? 'text-[#2E7D52]' :
+                              bill.isOverdue ? 'text-[#C0392B]' :
+                              bill.status === 'upcoming' ? 'text-[#0284C7]' :
+                              'text-[#C8860A]'
+                            }`}
+                          >
+                            {bill.isPaid ? 'Settled' :
+                            bill.isOverdue ? 'Overdue' :
+                            bill.status === 'upcoming' ? 'Upcoming' :
+                            'Pending'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {bill.notes && (
+                        <p className="font-mono text-[11px] text-[#4A6358] bg-[#F7F4EE] p-2 rounded-xs border border-black/8">
+                          {bill.notes}
+                        </p>
+                      )}
+
+                      
+                    </div>
+                  )
+                })}
               </div>
             )}
           </div>

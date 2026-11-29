@@ -17,6 +17,22 @@ export default function Calendar() {
   const daysInMonth = new Date(year, month + 1, 0).getDate()
   const today = new Date().setHours(0, 0, 0, 0)
 
+  function prevMonth() {
+    setCurrentDate(new Date(year, month - 1, 1))
+    setSelectedDay(null)
+  }
+
+  function nextMonth() {
+    setCurrentDate(new Date(year, month + 1, 1))
+    setSelectedDay(null)
+  }
+
+    function setToday() {
+    const now = new Date()
+    setCurrentDate(new Date(now.getFullYear(), now.getMonth(), 1))
+    setSelectedDay(now.getDate())
+  }
+
   useEffect(() => {
     Promise.all([getBills(), getLoans()])
       .then(([billsData, loansData]) => {
@@ -49,20 +65,20 @@ export default function Calendar() {
   ], [bills, loans, today])
 
   const billsByDay = useMemo(() => {
-    const map = {}
+    const map: Record<number, any[]> = {}
     safeBills.forEach(bill => {
       if (!bill || !bill.dueDate) return
-      const parts = bill.dueDate.split('-')
+      const parts = String(bill.dueDate).slice(0, 10).split('-')
       if (parts.length < 3) return
       const [bYear, bMonth, bDay] = parts.map(Number)
-      const day = bDay || bill.dueDay
-      if (day) {
-        if (!map[day]) map[day] = []
-        map[day].push(bill)
+      if (bYear !== year || bMonth - 1 !== month) return
+      if (bDay) {
+        if (!map[bDay]) map[bDay] = []
+        map[bDay].push(bill)
       }
     })
     return map
-  }, [safeBills])
+  }, [safeBills, year, month])
 
   return (
     <div className="space-y-6">
@@ -84,14 +100,14 @@ export default function Calendar() {
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <button
-            /*onClick={}*/
+            onClick={setToday}
             className="font-serif px-2.5 py-1.5 bg-[#EFECE4] hover:bg-[#E8E4DA] border border-black/10 text-sm text-[#4A6358] hover:text-[#1E2D26] rounded-sm transition-colors"
           >
             Current
           </button>
           <div className="flex items-center bg-[#EFECE4] border border-black/10 rounded-sm p-0.5">
             <button
-              /*onClick={}*/
+              onClick={prevMonth}
               className="p-1.5 text-[#4A6358] hover:text-[#1E2D26] transition-colors"
               title="Previous Month"
             >
@@ -101,7 +117,7 @@ export default function Calendar() {
               {currentDate.toLocaleString('en-US', { month: 'long' })} {year}
             </span>
             <button
-              /*onClick={}*/
+              onClick={nextMonth}
               className="p-1.5 text-[#4A6358] hover:text-[#1E2D26] transition-colors"
               title="Next Month"
             >

@@ -84,6 +84,12 @@ export default function Calendar({ navigate }: CalendarProps) {
     return map
   }, [safeBills, year, month])
 
+  const monthTotal = useMemo(() => {
+    return Object.values(billsByDay)
+      .flat()
+      .reduce((acc, b) => acc + Number(b?.amount || 0), 0)
+  }, [billsByDay])
+
   const activeDayBills = selectedDay ? (billsByDay[selectedDay] || []) : []
   const activeDayTotal = activeDayBills.reduce((acc, b) => acc + (b.amount || 0), 0)
 
@@ -265,6 +271,12 @@ export default function Calendar({ navigate }: CalendarProps) {
               
               </div>
             )}
+          </div>
+
+          {/* Footer */}
+          <div className="pt-4 mt-4 border-t border-black/8 flex items-center justify-between text-xs font-mono text-[#4A6358]">
+            <span>CURRENT MONTHLY TOTAL</span>
+            <span className="text-[#1E2D26] font-semibold tabular-numbers">{formatMoney(monthTotal)}</span>
           </div>
         </div>
       </div>

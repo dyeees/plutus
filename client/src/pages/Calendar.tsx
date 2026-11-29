@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react'
-import { ChevronLeft, ChevronRight, CalendarIcon } from "lucide-react"
-import { getBills, cachedBills } from '../services/bills'
-import { getLoans, cachedLoans } from '../services/loans'
+import { ChevronLeft, ChevronRight, CalendarIcon, ArrowUpRight, Check } from "lucide-react"
+import { getBills, payBillOccurrence, cachedBills } from '../services/bills'
+import { getLoans, payLoanInstallment, cachedLoans } from '../services/loans'
 
 import { formatMoney, formatCategory } from '../lib/format'
 
@@ -35,6 +35,21 @@ export default function Calendar({ navigate }: CalendarProps) {
     const now = new Date()
     setCurrentDate(new Date(now.getFullYear(), now.getMonth(), 1))
     setSelectedDay(now.getDate())
+  }
+
+  async function togglePaid(bill: any) {
+    try {
+      if (bill.type === 'bill') {
+        await payBillOccurrence(bill.id, bill.occurrenceId)
+      } else {
+        await payLoanInstallment(bill.id, bill.installmentId)
+      }
+      const [billsData, loansData] = await Promise.all([getBills(), getLoans()])
+      setBills(billsData)
+      setLoans(loansData)
+    } catch (err) {
+      console.error('Failed to update status:', err)
+    }
   }
 
   useEffect(() => {
@@ -321,7 +336,25 @@ export default function Calendar({ navigate }: CalendarProps) {
                         </p>
                       )}
 
-                      
+                      <div className="flex items-center justify-between pt-2.5 border-t border-black/8">
+                        <button
+                          onClick={() => navigate('record-detail', { record: bill, returnTo: 'calendar' })}
+                          className="text-[11px] font-mono text-[#4A6358] hover:text-[#1E2D26] flex items-center gap-1 transition-colors"
+                        >
+                          <span>Full Statement</span>
+                          <ArrowUpRight className="w-3 h-3" />
+                        </button>
+                        <button
+                          onClick={() => togglePaid(bill)}
+                          className={`text-xs font-mono px-3 py-1 rounded-sm border transition-colors flex items-center gap-1 ${
+                            bill.isPaid
+                              ? 'border-black/15 bg-[#F7F4EE] text-[#4A6358] hover:text-[#1E2D26]'
+                              : 'border-[#2E7D52]/40 bg-[#2E7D52]/10 text-[#2E7D52] hover:bg-[#2E7D52]/20'
+                          }`}
+                        >
+                          <span>{bill.isPaid ? 'Undo' : 'Mark Paid'}</span>
+                        </button>
+                      </div>
                     </div>
                   )
                 })}

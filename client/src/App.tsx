@@ -193,7 +193,7 @@ function App() {
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-5xl w-full mx-auto pb-24 md:pb-12">
           {currentScreen === 'dashboard' && <Dashboard navigate={navigate} />}
           {currentScreen === 'finances' && <Finances navigate={navigate} />}
-          {currentScreen === 'calendar' && <Calendar />}
+          {currentScreen === 'calendar' && <Calendar navigate={navigate} />}
 
           {currentScreen === 'record-detail' && (
             <RecordDetail record={screenParams.record} navigate={navigate} />

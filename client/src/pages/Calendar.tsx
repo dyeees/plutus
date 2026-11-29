@@ -5,7 +5,11 @@ import { getLoans, cachedLoans } from '../services/loans'
 
 import { formatMoney } from '../lib/format'
 
-export default function Calendar() {
+type CalendarProps = {
+  navigate: (screen: string, params?: { returnTo?: string; record?: any }) => void
+}
+
+export default function Calendar({ navigate }: CalendarProps) {
   const [bills, setBills] = useState<any[]>(cachedBills ?? [])
   const [loans, setLoans] = useState<any[]>(cachedLoans ?? [])
   
@@ -79,6 +83,9 @@ export default function Calendar() {
     })
     return map
   }, [safeBills, year, month])
+
+  const activeDayBills = selectedDay ? (billsByDay[selectedDay] || []) : []
+  const activeDayTotal = activeDayBills.reduce((acc, b) => acc + (b.amount || 0), 0)
 
   return (
     <div className="space-y-6">
@@ -218,6 +225,27 @@ export default function Calendar() {
                 </button>
               )
             })}
+          </div>
+        </div>
+
+        {/* Day Details */}
+        <div className="border border-black/10 bg-[#EFECE4] rounded-sm p-4 sm:p-5 flex flex-col justify-between">
+          <div className="space-y-4">
+            <div className="border-b border-black/8 pb-3">
+              <span className="font-mono text-[10px] tracking-wider uppercase text-[#C8860A] block">
+                Selected Date Inspector
+              </span>
+              <h3 className="font-serif text-xl text-[#1E2D26] mt-0.5">
+                {selectedDay
+                  ? `${currentDate.toLocaleString('en-US', { month: 'long' })} ${selectedDay}, ${year}`
+                  : 'Select a Date'}
+              </h3>
+              {selectedDay && (
+                <p className="font-mono text-xs text-[#4A6358] mt-1">
+                  Total Due: <strong className="text-[#1E2D26] tabular-numbers">{formatMoney(activeDayTotal)}</strong>
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react'
-import { ChevronLeft, ChevronRight, CalendarIcon, ArrowUpRight, Check } from "lucide-react"
+import { ChevronLeft, ChevronRight, CalendarIcon, ArrowUpRight, Check, Loader2 } from "lucide-react"
 import { getBills, payBillOccurrence, cachedBills } from '../services/bills'
 import { getLoans, payLoanInstallment, cachedLoans } from '../services/loans'
 
@@ -14,6 +14,7 @@ export default function Calendar({ navigate }: CalendarProps) {
   const [loans, setLoans] = useState<any[]>(cachedLoans ?? [])
   
   const [currentDate, setCurrentDate] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
+  const [settlingId, setSettlingId] = useState<string | null>(null)
   const [selectedDay, setSelectedDay] = useState<number | null>(new Date().getDate())
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth()
@@ -38,6 +39,8 @@ export default function Calendar({ navigate }: CalendarProps) {
   }
 
   async function togglePaid(bill: any) {
+    const key = `${bill.type}-${bill.id}-${bill.occurrenceId ?? bill.installmentId ?? ''}`
+    setSettlingId(key)
     try {
       if (bill.type === 'bill') {
         await payBillOccurrence(bill.id, bill.occurrenceId)
@@ -49,6 +52,8 @@ export default function Calendar({ navigate }: CalendarProps) {
       setLoans(loansData)
     } catch (err) {
       console.error('Failed to update status:', err)
+    } finally {
+      setSettlingId(null)
     }
   }
 
@@ -286,10 +291,18 @@ export default function Calendar({ navigate }: CalendarProps) {
                 {activeDayBills.map(bill => {
                   const catKey = (bill.classification || 'Housing') as keyof typeof formatCategory
                   const catConfig = formatCategory[catKey] ?? formatCategory.Housing
+                  const isSettling = settlingId === `${bill.type}-${bill.id}-${bill.occurrenceId ?? bill.installmentId ?? ''}`
+                  const isReverting = isSettling && bill.isPaid
                   return (
                     <div
                       key={bill.id}
-                      className="p-3 bg-white border border-black/10 rounded-sm space-y-2.5 hover:border-black/20 transition-colors shadow-sm"
+                      className={`p-3 bg-white border rounded-sm space-y-2.5 transition-all duration-300 shadow-sm ${
+                        isReverting
+                          ? 'border-[#C8860A]/60 bg-[#C8860A]/5 ring-1 ring-[#C8860A]/40 scale-[1.01]'
+                          : isSettling
+                          ? 'border-[#2E7D52]/60 bg-[#2E7D52]/5 ring-1 ring-[#2E7D52]/40 scale-[1.01]'
+                          : 'border-black/10 hover:border-black/20'
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -316,13 +329,16 @@ export default function Calendar({ navigate }: CalendarProps) {
                           </span>
                           <span
                             className={`block mt-2.5 font-mono text-[10px] uppercase tracking-wider ${
+                              isReverting ? 'text-[#C8860A] animate-pulse' :
+                              isSettling ? 'text-[#2E7D52] animate-pulse' :
                               bill.isPaid ? 'text-[#2E7D52]' :
                               bill.isOverdue ? 'text-[#C0392B]' :
                               bill.status === 'upcoming' ? 'text-[#0284C7]' :
                               'text-[#C8860A]'
                             }`}
                           >
-                            {bill.isPaid ? 'Settled' :
+                            {isSettling ? (bill.isPaid ? 'Reverting' : 'Settling') :
+                            bill.isPaid ? 'Settled' :
                             bill.isOverdue ? 'Overdue' :
                             bill.status === 'upcoming' ? 'Upcoming' :
                             'Pending'}
@@ -346,13 +362,19 @@ export default function Calendar({ navigate }: CalendarProps) {
                         </button>
                         <button
                           onClick={() => togglePaid(bill)}
-                          className={`text-xs font-mono px-3 py-1 rounded-sm border transition-colors flex items-center gap-1 ${
-                            bill.isPaid
+                          disabled={isSettling}
+                          className={`text-[11px] font-mono px-3 py-1 rounded-sm border transition-all duration-300 flex items-center gap-1 ${
+                            isReverting
+                              ? 'border-[#C8860A]/40 bg-[#C8860A]/15 text-[#C8860A] opacity-90'
+                              : isSettling
+                              ? 'border-[#2E7D52]/40 bg-[#2E7D52]/15 text-[#2E7D52] opacity-90'
+                              : bill.isPaid
                               ? 'border-black/15 bg-[#F7F4EE] text-[#4A6358] hover:text-[#1E2D26]'
                               : 'border-[#2E7D52]/40 bg-[#2E7D52]/10 text-[#2E7D52] hover:bg-[#2E7D52]/20'
                           }`}
                         >
-                          <span>{bill.isPaid ? 'Undo' : 'Mark Paid'}</span>
+                          {isSettling && <Loader2 className="w-3 h-3 animate-spin" />}
+                          <span>{isSettling ? (bill.isPaid ? 'Reverting…' : 'Settling…') : bill.isPaid ? 'Undo' : 'Mark Paid'}</span>
                         </button>
                       </div>
                     </div>

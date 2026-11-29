@@ -6,14 +6,14 @@ export default function Calendar() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="font-mono text-[10px] tracking-[0.2em] uppercase text-[#C8860A]">
-              General Register
+              Timeline Register
             </span>
             <span className="font-mono text-xs text-[#4A6358]">
-              # Total Commitments
+              # Scheduled Payments
             </span>
           </div>
           <h2 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#1E2D26]">
-            Commitments
+            Obligation Calendar
           </h2>
         </div>
 

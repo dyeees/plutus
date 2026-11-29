@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react'
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, CalendarIcon } from "lucide-react"
 import { getBills, cachedBills } from '../services/bills'
 import { getLoans, cachedLoans } from '../services/loans'
 
@@ -246,6 +246,25 @@ export default function Calendar({ navigate }: CalendarProps) {
                 </p>
               )}
             </div>
+
+            {selectedDay && activeDayBills.length === 0 ? (
+              <div className="py-10 text-center space-y-2">
+                <CalendarIcon className="w-6 h-6 text-[#7A9488] mx-auto stroke-[1.5]" />
+                <p className="text-xs font-mono text-[#4A6358]">
+                  No commitments due.
+                </p>
+                <button
+                  onClick={() => navigate('add-bill')}
+                  className="text-xs font-mono text-[#C8860A] hover:underline inline-block mt-1"
+                >
+                  + Add bill for this date
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+              
+              </div>
+            )}
           </div>
         </div>
       </div>

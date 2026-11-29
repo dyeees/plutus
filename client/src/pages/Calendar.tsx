@@ -3,6 +3,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react"
 import { getBills, cachedBills } from '../services/bills'
 import { getLoans, cachedLoans } from '../services/loans'
 
+import { formatMoney } from '../lib/format'
+
 export default function Calendar() {
   const [bills, setBills] = useState<any[]>(cachedBills ?? [])
   const [loans, setLoans] = useState<any[]>(cachedLoans ?? [])
@@ -13,6 +15,7 @@ export default function Calendar() {
   const month = currentDate.getMonth()
   const firstDayOfWeek = new Date(year, month, 1).getDay()
   const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const today = new Date().setHours(0, 0, 0, 0)
 
   useEffect(() => {
     Promise.all([getBills(), getLoans()])
@@ -24,15 +27,26 @@ export default function Calendar() {
   }, [])
 
   const safeBills = useMemo(() => [
-    ...bills.map(b => ({ ...b, type: 'bill' })),
-    ...loans.map(l => ({
-      ...l,
-      type: 'loan',
-      dueDate: l.dueDate || l.firstDueDate,
-      amount: l.amountDue || (l.totalRepayment / (l.installmentCount || 1)),
-      classification: 'Loans',
-    })),
-  ], [bills, loans])
+    ...bills.map(bill => {
+      const isPaid = bill.status === 'paid'
+      const isOverdue = !isPaid && bill.dueDate && new Date(bill.dueDate).getTime() < today
+      return { ...bill, type: 'bill', isPaid, isOverdue }
+    }),
+    ...loans.map(loan => {
+      const dueDate = loan.dueDate || loan.firstDueDate
+      const isPaid = loan.status === 'paid'
+      const isOverdue = !isPaid && dueDate && new Date(dueDate).getTime() < today
+      return {
+        ...loan,
+        type: 'loan',
+        dueDate,
+        amount: Number(loan.amountDue || (loan.totalRepayment / (loan.installmentCount || 1))),
+        classification: 'Loans',
+        isPaid,
+        isOverdue,
+      }
+    }),
+  ], [bills, loans, today])
 
   const billsByDay = useMemo(() => {
     const map = {}
@@ -125,8 +139,10 @@ export default function Calendar() {
               const dayBills = billsByDay[dayNum] || []
               const isSelected = selectedDay === dayNum
               const hasBills = dayBills.length > 0
-              const hasUnpaid = dayBills.some(b => !b.isPaid)
-              const daySum = dayBills.reduce((acc, b) => acc + (b.amount || 0), 0)
+              const hasOverdue = dayBills.some(b => b.isOverdue)
+              const hasPending = dayBills.some(b => !b.isPaid && !b.isOverdue && b.status !== 'upcoming')
+              const hasUpcoming = dayBills.some(b => !b.isPaid && !b.isOverdue && b.status === 'upcoming')
+              const daySum = dayBills.reduce((acc, b) => acc + Number(b.amount || 0), 0)
 
               return (
                 <button
@@ -140,7 +156,49 @@ export default function Calendar() {
                       : 'border-black/8 bg-[#F7F4EE] hover:bg-white'
                   }`}
                 >
+                  <div className="flex items-center justify-between w-full">
+                    <span
+                      className={`font-mono text-xs font-semibold ${
+                        isSelected
+                          ? 'text-[#C8860A]'
+                          : hasBills
+                          ? 'text-[#1E2D26]'
+                          : 'text-[#7A9488]'
+                      }`}
+                    >
+                      {dayNum}
+                    </span>
 
+                    {hasBills && (
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          hasOverdue ? 'bg-[#C0392B]' :
+                          hasPending ? 'bg-[#C8860A]' :
+                          hasUpcoming ? 'bg-[#0284C7]' :
+                          'bg-[#2E7D52]'
+                        }`}
+                        title={
+                          hasOverdue ? 'Overdue' :
+                          hasPending ? 'Pending' :
+                          hasUpcoming ? 'Upcoming' :
+                          'Settled'
+                        }
+                      />
+                    )}
+                  </div>
+
+                  {hasBills ? (
+                    <div className="space-y-0.5 mt-1">
+                      <div className="font-mono text-[9px] text-[#4A6358] truncate leading-tight">
+                        {dayBills.length === 1 ? dayBills[0].name : `${dayBills.length} obligations`}
+                      </div>
+                      <div className="font-mono text-[10px] font-semibold tabular-numbers text-[#1E2D26]">
+                        {formatMoney(daySum)}
+                      </div>
+                    </div>
+                  ) : (
+                    <div />
+                  )}
                 </button>
               )
             })}

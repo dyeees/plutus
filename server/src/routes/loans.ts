@@ -306,3 +306,98 @@ loansRouter.post('/:loanId/installments/:installmentId/unpay', async (req, res) 
     res.status(500).json({ error: 'Internal server error' })
   }
 })
+
+loansRouter.put('/:id', async (req, res) => {
+  try {
+    if (!req.session.user) {
+      res.status(401).json({ error: 'Not authenticated.' })
+      return
+    }
+
+    const loanId = Number(req.params.id)
+
+    if (!Number.isInteger(loanId) || loanId <= 0) {
+      res.status(400).json({ error: 'Invalid loan ID.' })
+      return
+    }
+
+    const {
+      name,
+      loanAmount,
+      interestRate,
+      durationMonths,
+      dueDate,
+      recurrence,
+      notes,
+    } = req.body
+
+    if (
+      typeof name !== 'string' ||
+      !name.trim() ||
+      !Number.isFinite(Number(loanAmount)) ||
+      Number(loanAmount) <= 0 ||
+      !Number.isFinite(Number(interestRate)) ||
+      Number(interestRate) < 0 ||
+      !Number.isInteger(Number(durationMonths)) ||
+      Number(durationMonths) <= 0 ||
+      typeof dueDate !== 'string' ||
+      typeof recurrence !== 'string'
+    ) {
+      res.status(400).json({ error: 'Invalid or missing loan information.' })
+      return
+    }
+
+    const calculations = calculateLoan({
+      principalAmount: Number(loanAmount),
+      interestRate: Number(interestRate),
+      durationMonths: Number(durationMonths),
+    })
+
+    const installments = generateInstallments({
+      totalRepayment: calculations.totalRepayment,
+      firstDueDate: dueDate,
+      durationMonths: Number(durationMonths),
+      recurrence,
+    })
+
+    const result = await pool.query(
+      `UPDATE loans
+       SET name = $1,
+           principal_amount = $2,
+           interest_rate = $3,
+           duration_months = $4,
+           total_interest = $5,
+           total_repayment = $6,
+           installment_count = $7,
+           first_due_date = $8,
+           recurrence = $9,
+           notes = $10
+       WHERE id = $11 AND user_id = $12
+       RETURNING id`,
+      [
+        name.trim(),
+        Number(loanAmount),
+        Number(interestRate),
+        Number(durationMonths),
+        calculations.totalInterest,
+        calculations.totalRepayment,
+        installments.length,
+        dueDate,
+        recurrence,
+        notes || null,
+        loanId,
+        req.session.user.id,
+      ],
+    )
+
+    if (result.rowCount === 0) {
+      res.status(404).json({ error: 'Loan not found.' })
+      return
+    }
+
+    res.json({ message: 'Loan updated successfully.' })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ error: 'Internal server error.' })
+  }
+})

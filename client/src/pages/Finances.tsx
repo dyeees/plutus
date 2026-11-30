@@ -68,14 +68,14 @@ export default function Finances({ navigate }: FinancesProps) {
       }
     }),
     ...loans.map(loan => {
-      const dueDate = loan.dueDate || loan.firstDueDate
       const isPaid = loan.status === 'paid'
-      const isOverdue = !isPaid && dueDate && new Date(dueDate).getTime() < today
+      const isOverdue = !isPaid && loan.dueDate &&
+        new Date(loan.dueDate).getTime() < today
+
       return {
         ...loan,
         type: 'loan',
-        dueDate,
-        amount: loan.amountDue || (loan.totalRepayment / (loan.installmentCount || 1)),
+        amount: Number(loan.amountDue),
         classification: 'Loans',
         isPaid,
         isOverdue,

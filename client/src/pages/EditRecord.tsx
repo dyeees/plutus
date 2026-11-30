@@ -5,6 +5,7 @@ import Dropdown from '../components/Dropdown'
 import { CLASSIFICATIONS } from './RecordForm'
 import { formatMoney } from '../lib/format'
 import { updateBill } from '../services/bills'
+import { updateLoan } from '../services/loans'
 
 type EditRecordProps = {
   record: any
@@ -133,7 +134,17 @@ export default function EditRecord({ record, onCancel, onSaved }: EditRecordProp
             notes,
           }
         
-        if (!isLoan) {
+        if (isLoan) {
+          await updateLoan(record.id, {
+            name: name.trim(),
+            loanAmount: Number(loanAmount),
+            interestRate: Number(interestRate),
+            durationMonths: Number(durationMonths),
+            dueDate,
+            recurrence,
+            notes,
+          })
+        } else {
           await updateBill(record.id, {
             name: name.trim(),
             amount: Number(amount),
@@ -426,8 +437,8 @@ export default function EditRecord({ record, onCancel, onSaved }: EditRecordProp
                       onChange={e => setDurationMonths(e.target.value)}
                       className="w-full bg-white border border-black/12 rounded-sm pl-3.5 pr-12 py-2.5 text-[12px] sm:text-[13px] font-mono tabular-numbers text-[#1E2D26] placeholder-[#7A9488] focus:outline-none focus:border-[#C8860A] transition-colors shadow-sm"
                     />
-                    <span className="absolute right-3 top-3 font-mono text-[11px] text-[#7A9488]">
-                      mos
+                    <span className="absolute right-3 top-3 font-mono text-xs text-[#7A9488]">
+                      Month(s)
                     </span>
                   </div>
                 </div>

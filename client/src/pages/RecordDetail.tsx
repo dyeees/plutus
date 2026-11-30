@@ -1,12 +1,12 @@
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { 
   ArrowLeft, Edit3, Trash2, Repeat, Check, Clock, AlertCircle, 
   Calendar, Layers, FileText, TrendingDown, ShieldCheck, Hash 
 } from "lucide-react"
 
 import { formatMoney, formatCategory, formatLongDate } from '../lib/format'
-import { payBillOccurrence } from '../services/bills'
-import { payLoanInstallment } from '../services/loans'
+import { payBillOccurrence, unpayBillOccurrence } from '../services/bills'
+import { payLoanInstallment, unpayLoanInstallment, getLoanInstallments } from '../services/loans'
 
 export default function RecordDetail({ record, navigate }: any) {
   const categoryKey = (record?.classification || 'Housing') as keyof typeof formatCategory
@@ -14,27 +14,52 @@ export default function RecordDetail({ record, navigate }: any) {
   
   const [isPaid, setIsPaid] = useState(record?.status === 'paid' || Boolean(record?.isPaid))
   const [isUpdating, setIsUpdating] = useState(false)
+  const [installments, setInstallments] = useState<any[] | null>(null)
   const isOverdue = !isPaid && record?.dueDate && new Date(record.dueDate) < new Date(new Date().setHours(0, 0, 0, 0))
-  
+
+  const loadInstallments = useCallback(async () => {
+    if (record?.type !== 'loan' || !record?.id) return
+    try {
+      const rows = await getLoanInstallments(record.id)
+      setInstallments(rows)
+    } catch (error) {
+      console.error('Failed to load installments:', error)
+    }
+  }, [record?.type, record?.id])
+
+  useEffect(() => {
+    loadInstallments()
+  }, [loadInstallments])
+
+  const summary = installments?.[0]
+
   const loan = record?.type === 'loan' ? {
-    total: record.installmentCount || 1,
-    paid: isPaid ? 1 : 0,
+    total: Number(record.installmentCount || installments?.length || 1),
+    paid: Number(summary?.paidInstallmentCount ?? record.paidInstallmentCount ?? 0),
+    paidAmount: Number(summary?.paidAmount ?? record.paidAmount ?? 0),
     amount: Number(record.amount || 0),
     totalRepayment: Number(record.totalRepayment || 0),
   } : null
 
   async function togglePaid() {
+    const nextStatus = !isPaid
     try {
       setIsUpdating(true)
-      const nextStatus = !isPaid
 
       if (record?.type === 'bill') {
-        await payBillOccurrence(record.id, record.occurrenceId)
-      } else {
+        if (nextStatus) {
+          await payBillOccurrence(record.id, record.occurrenceId)
+        } else {
+          await unpayBillOccurrence(record.id, record.occurrenceId)
+        }
+      } else if (nextStatus) {
         await payLoanInstallment(record.id, record.installmentId)
+      } else {
+        await unpayLoanInstallment(record.id, record.installmentId)
       }
 
       setIsPaid(nextStatus)
+      await loadInstallments()
     } catch (error) {
       console.error('Failed to toggle status:', error)
     } finally {
@@ -241,7 +266,7 @@ export default function RecordDetail({ record, navigate }: any) {
                     Remaining Balance
                   </div>
                   <div className="font-mono text-base font-semibold tabular-numbers text-[#1E2D26]">
-                    {formatMoney(loan.totalRepayment - (loan.paid * loan.amount))}
+                    {formatMoney(loan.totalRepayment - loan.paidAmount)}
                   </div>
                 </div>
               </div>
@@ -282,7 +307,7 @@ export default function RecordDetail({ record, navigate }: any) {
                   Paid to Date
                 </span>
                 <div className="font-semibold tabular-numbers text-[#2E7D52]">
-                  {formatMoney(loan.paid * loan.amount)}
+                  {formatMoney(loan.paidAmount)}
                 </div>
               </div>
 

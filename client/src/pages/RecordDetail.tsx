@@ -80,13 +80,15 @@ export default function RecordDetail({ record, navigate }: any) {
         </button>
 
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => navigate('edit-record', { record, returnTo: 'record-detail' })}
-            className="text-xs font-mono text-[#1E2D26] hover:text-[#C8860A] px-3 py-1.5 rounded-sm border border-black/10 bg-[#EFECE4] hover:bg-[#E8E4DA] flex items-center gap-1.5 transition-colors"
-          >
-            <Edit3 className="w-3.5 h-3.5" />
-            <span>Edit Entry</span>
-          </button>
+          {!isPaid && (
+            <button
+              onClick={() => navigate('edit-record', { record, returnTo: 'record-detail' })}
+              className="text-xs font-mono text-[#1E2D26] hover:text-[#C8860A] px-3 py-1.5 rounded-sm border border-black/10 bg-[#EFECE4] hover:bg-[#E8E4DA] flex items-center gap-1.5 transition-colors"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>Edit Entry</span>
+            </button>
+          )}
           <button
             /*onClick={}*/
             className="text-xs font-mono text-[#C0392B] hover:text-white px-3 py-1.5 rounded-sm border border-[#C0392B]/30 bg-[#C0392B]/8 hover:bg-[#C0392B] flex items-center gap-1.5 transition-colors"

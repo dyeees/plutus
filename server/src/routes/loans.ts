@@ -31,12 +31,6 @@ loansRouter.get('/', async (req, res) => {
       FROM loans l
       LEFT JOIN loan_installments li
         ON li.loan_id = l.id
-      AND li.installment_number = (
-        SELECT MIN(x.installment_number)
-        FROM loan_installments x
-        WHERE x.loan_id = l.id
-          AND x.status <> 'paid'
-      )
       WHERE l.user_id = $1
       ORDER BY l.id DESC`,
       [req.session.user.id],

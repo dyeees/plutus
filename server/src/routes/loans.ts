@@ -24,6 +24,12 @@ loansRouter.get('/', async (req, res) => {
         l.installment_count AS "installmentCount",
         l.first_due_date AS "firstDueDate",
         l.recurrence, l.notes,
+        (SELECT COUNT(*)
+           FROM loan_installments x
+          WHERE x.loan_id = l.id AND x.status = 'paid') AS "paidInstallmentCount",
+        (SELECT COALESCE(SUM(x.amount_due), 0)
+           FROM loan_installments x
+          WHERE x.loan_id = l.id AND x.status = 'paid') AS "paidAmount",
         li.id AS "installmentId",
         li.status AS status,
         li.due_date AS "dueDate",
@@ -65,6 +71,13 @@ loansRouter.get('/:id/installments', async (req, res) => {
         li.installment_number AS "installmentNumber",
         li.due_date AS "dueDate",
         li.amount_due AS "amountDue",
+        COUNT(li.id) FILTER (WHERE li.status = 'paid')
+          OVER (PARTITION BY l.id) AS "paidInstallmentCount",
+          COALESCE(
+            SUM(li.amount_due) FILTER (WHERE li.status = 'paid')
+              OVER (PARTITION BY l.id),
+            0
+          ) AS "paidAmount",
         li.status,
         li.paid_at AS "paidAt",
         CASE WHEN li.due_date < CURRENT_DATE AND li.status <> 'paid'

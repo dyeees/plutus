@@ -90,3 +90,22 @@ export async function unpayLoanInstallment(loanId: number, installmentId: number
   if (!response.ok) throw new Error(result.error || 'Failed to unpay installment.')
   return result
 }
+
+export async function updateLoan(loanId: number, data: LoanData) {
+  const response = await fetch(`${API_URL}/loans/${loanId}`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data),
+  })
+
+  const result = await response.json()
+
+  if (!response.ok) {
+    throw new Error(result.error || 'Failed to update loan.')
+  }
+
+  return result
+}

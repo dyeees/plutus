@@ -121,6 +121,77 @@ billsRouter.post('/', async (req, res) => {
   }
 })
 
+
+billsRouter.put('/:billId', async (req, res) => {
+  try {
+    if (!req.session.user) {
+      res.status(401).json({ error: 'Not authenticated.' })
+      return
+    }
+
+    const billId = Number(req.params.billId)
+    const {
+      name,
+      amount,
+      classification,
+      dueDate,
+      recurrence,
+      notes,
+    } = req.body
+
+    if (!Number.isInteger(billId) || billId <= 0 ||
+        typeof name !== 'string' || !name.trim() ||
+        !Number.isFinite(Number(amount)) || Number(amount) < 0 ||
+        typeof classification !== 'string' ||
+        typeof dueDate !== 'string' ||
+        typeof recurrence !== 'string') {
+      res.status(400).json({ error: 'Invalid bill information.' })
+      return
+    }
+
+    const result = await pool.query(
+      `UPDATE bills
+      SET name = $1,
+          amount = $2,
+          classification = $3,
+          due_date = $4,
+          recurrence = $5,
+          notes = $6
+      WHERE id = $7 AND user_id = $8
+      RETURNING id`,
+      [
+        name.trim(),
+        Number(amount),
+        classification,
+        dueDate,
+        recurrence,
+        notes || null,
+        billId,
+        req.session.user.id,
+      ],
+    )
+
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: 'Bill not found.' })
+      return
+    }
+
+    await pool.query(
+      `UPDATE bill_occurrences
+      SET due_date = $1, amount_due = $2
+      WHERE bill_id = $3
+        AND occurrence_number = 1
+        AND status != 'paid'`,
+      [dueDate, Number(amount), billId],
+    )
+
+    res.json({ message: 'Bill updated successfully.' })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ error: 'Internal server error.' })
+  }
+})
+
 billsRouter.patch('/:billId/occurrences/:occurrenceId', async (req, res) => {
   try {
     if (!req.session.user) {
@@ -360,3 +431,4 @@ billsRouter.post('/:billId/occurrences/:occurrenceId/unpay', async (req, res) =>
     client.release()
   }
 })
+

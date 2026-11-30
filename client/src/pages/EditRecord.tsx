@@ -4,6 +4,7 @@ import { ArrowLeft, Receipt, Landmark, Calculator, Check, Lock } from 'lucide-re
 import Dropdown from '../components/Dropdown'
 import { CLASSIFICATIONS } from './RecordForm'
 import { formatMoney } from '../lib/format'
+import { updateBill } from '../services/bills'
 
 type EditRecordProps = {
   record: any
@@ -131,6 +132,17 @@ export default function EditRecord({ record, onCancel, onSaved }: EditRecordProp
             recurrence,
             notes,
           }
+        
+        if (!isLoan) {
+          await updateBill(record.id, {
+            name: name.trim(),
+            amount: Number(amount),
+            classification,
+            dueDate,
+            recurrence,
+            notes,
+          })
+        }
 
       if (onSaved) {
         onSaved(updated)

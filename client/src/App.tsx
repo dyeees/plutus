@@ -213,8 +213,9 @@ function App() {
 
           {currentScreen === 'edit-record' && (
             <EditRecord 
-            record={screenParams.record}
-            onCancel={() => navigate('record-detail', { record: screenParams.record })}
+              record={screenParams.record}
+              onCancel={() => navigate('record-detail', { record: screenParams.record })}
+              onSaved={(updatedRecord) => navigate('record-detail', { record: updatedRecord })}
             />
           )}
         </main>

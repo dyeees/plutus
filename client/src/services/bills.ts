@@ -30,6 +30,25 @@ export async function saveBill(data: BillData) {
   return result
 }
 
+export async function updateBill(billId: number, data: BillData) {
+  const response = await fetch(`${API_URL}/bills/${billId}`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data),
+  })
+
+  const result = await response.json()
+
+  if (!response.ok) {
+    throw new Error(result.error || 'Failed to update bill.')
+  }
+
+  return result
+}
+
 export async function getBills() {
   const response = await fetch(`${API_URL}/bills`, {
     credentials: 'include',

@@ -52,21 +52,23 @@ function Settings({ signOut, isLoggingOut }: SettingsProps) {
       )}
 
       {/* Log Out */}
-      <div>
-        <button
-          type="button"
-          onClick={signOut}
-          disabled={isLoggingOut}
-          className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-sm border border-[#C0392B]/30 bg-[#C0392B]/8 text-[#C0392B] hover:bg-[#C0392B] hover:text-white transition-colors font-mono text-xs font-semibold uppercase tracking-wider cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          {isLoggingOut ? (
-            <LoaderCircle className="w-3.5 h-3.5 animate-spin" />
-          ) : (
-            <LogOut className="w-3.5 h-3.5" />
-          )}
-          <span>{isLoggingOut ? 'Logging Out...' : 'Log Out'}</span>
-        </button>
-      </div>
+      {activeSection === null && (
+        <div>
+          <button
+            type="button"
+            onClick={signOut}
+            disabled={isLoggingOut}
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-sm border border-[#C0392B]/30 bg-[#C0392B]/8 text-[#C0392B] hover:bg-[#C0392B] hover:text-white transition-colors font-mono text-xs font-semibold uppercase tracking-wider cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {isLoggingOut ? (
+              <LoaderCircle className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <LogOut className="w-3.5 h-3.5" />
+            )}
+            <span>{isLoggingOut ? 'Logging Out...' : 'Log Out'}</span>
+          </button>
+        </div>
+      )}
     </div>
   )
 }

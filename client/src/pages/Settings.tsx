@@ -97,7 +97,7 @@ function Settings({ user, signOut, isLoggingOut, onUserUpdated }: SettingsProps)
   }
 
   const inputClass =
-    'w-full bg-white border border-black/12 rounded-sm px-3.5 py-2.5 text-[12px] font-mono text-[#1E2D26] placeholder-[#7A9488] focus:outline-none focus:border-[#C8860A] transition-colors shadow-sm'
+    'w-full bg-white border border-black/12 rounded-sm px-3.5 py-2 text-sm text-[#1E2D26] placeholder-[#7A9488] focus:outline-none focus:border-[#C8860A] transition-colors shadow-sm'
 
   const changeButtonClass =
     'inline-flex items-center gap-1 text-[11px] font-mono uppercase tracking-wider text-[#386D59] hover:text-[#C8860A] hover:underline underline-offset-2 px-1 py-1.5 transition-colors shrink-0'

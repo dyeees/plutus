@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { UserRound, ChevronRight, LogOut, LoaderCircle } from 'lucide-react'
+import { UserRound, ChevronRight, LogOut, LoaderCircle, Pencil } from 'lucide-react'
 
 import { updateProfile } from '../services/auth'
 
@@ -10,20 +10,19 @@ type SettingsProps = {
   onUserUpdated: (user: { name: string; email: string }) => void
 }
 
+type EditingField = 'name' | 'email' | 'password' | null
+
 function Settings({ user, signOut, isLoggingOut, onUserUpdated }: SettingsProps) {
   const [activeSection, setActiveSection] = useState<string | null>(null)
+  const [editing, setEditing] = useState<EditingField>(null)
+  const [isSaving, setIsSaving] = useState(false)
 
-  const [name, setName] = useState(user?.name ?? '')
-  const [email, setEmail] = useState(user?.email ?? '')
+  const [nameDraft, setNameDraft] = useState('')
+  const [emailDraft, setEmailDraft] = useState('')
+  const [emailPassword, setEmailPassword] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [isSaving, setIsSaving] = useState(false)
-
-  useEffect(() => {
-    setName(user?.name ?? '')
-    setEmail(user?.email ?? '')
-  }, [user?.name, user?.email])
 
   useEffect(() => {
     function handlePopState() {
@@ -43,27 +42,34 @@ function Settings({ user, signOut, isLoggingOut, onUserUpdated }: SettingsProps)
     )
   }
 
-  async function handleAccountSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  function resetEditing() {
+    setEditing(null)
+    setEmailPassword('')
+    setCurrentPassword('')
+    setNewPassword('')
+    setConfirmPassword('')
+  }
 
-    if (newPassword !== confirmPassword) {
-      return
-    }
+  async function runUpdate(payload: {
+    name?: string
+    email?: string
+    password?: string
+    currentPassword?: string
+  }) {
+    if (!user) return
 
     try {
       setIsSaving(true)
 
       const updated = await updateProfile({
-        name: name.trim(),
-        email: email.trim(),
-        currentPassword: currentPassword || undefined,
-        newPassword: newPassword || undefined,
+        name: payload.name ?? user.name,
+        email: payload.email ?? user.email,
+        currentPassword: payload.currentPassword || undefined,
+        newPassword: payload.password || undefined,
       })
 
       onUserUpdated(updated)
-      setCurrentPassword('')
-      setNewPassword('')
-      setConfirmPassword('')
+      resetEditing()
     } catch (error) {
       console.error('Failed to update account:', error)
     } finally {
@@ -71,8 +77,36 @@ function Settings({ user, signOut, isLoggingOut, onUserUpdated }: SettingsProps)
     }
   }
 
+  function startEditing(field: Exclude<EditingField, null>) {
+    if (field === 'name') setNameDraft(user?.name ?? '')
+    if (field === 'email') setEmailDraft(user?.email ?? '')
+    setEditing(field)
+  }
+
+  function saveName() {
+    runUpdate({ name: nameDraft.trim() })
+  }
+
+  function saveEmail() {
+    runUpdate({ email: emailDraft.trim(), currentPassword: emailPassword })
+  }
+
+  function savePassword() {
+    if (!newPassword || newPassword !== confirmPassword) return
+    runUpdate({ currentPassword, password: newPassword })
+  }
+
   const inputClass =
     'w-full bg-white border border-black/12 rounded-sm px-3.5 py-2.5 text-[12px] font-mono text-[#1E2D26] placeholder-[#7A9488] focus:outline-none focus:border-[#C8860A] transition-colors shadow-sm'
+
+  const changeButtonClass =
+    'inline-flex items-center gap-1 text-[11px] font-mono uppercase tracking-wider text-[#386D59] hover:text-[#C8860A] hover:underline underline-offset-2 px-1 py-1.5 transition-colors shrink-0'
+
+  const saveButtonClass =
+    'text-[11px] font-mono uppercase tracking-wider text-white bg-[#C8860A] hover:bg-[#A86F08] px-3 py-1.5 rounded-sm transition-colors shrink-0 disabled:opacity-60 disabled:cursor-not-allowed'
+
+  const cancelButtonClass =
+    'text-[11px] font-mono uppercase tracking-wider text-[#4A6358] hover:text-[#1E2D26] border border-black/10 bg-[#E8E4DA] hover:bg-[#E2DED4] px-3 py-1.5 rounded-sm transition-colors shrink-0'
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -112,41 +146,132 @@ function Settings({ user, signOut, isLoggingOut, onUserUpdated }: SettingsProps)
         </div>
       ) : (
         <div className="bg-[#EFECE4] border border-[#1E2D26]/10 rounded-sm p-4 sm:p-5 space-y-4">
-          <form onSubmit={handleAccountSubmit}>
-            <div className="space-y-1.5">
-              <label htmlFor="account-name" className="text-xs font-mono text-[#4A6358]">
-                Name
-              </label>
-              <input
-                id="account-name"
-                type="text"
-                required
-                value={name}
-                onChange={event => setName(event.target.value)}
-                className={inputClass}
-              />
-            </div>
+          {/* Name */}
+          <div className="space-y-2 border-b border-black/8 pb-4">
+            {editing === 'name' ? (
+              <>
+                <label htmlFor="account-name" className="text-xs font-mono text-[#4A6358]">
+                  Display Name
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="account-name"
+                    type="text"
+                    value={nameDraft}
+                    onChange={event => setNameDraft(event.target.value)}
+                    className={inputClass}
+                  />
+                  <button
+                    type="button"
+                    onClick={saveName}
+                    disabled={isSaving || !nameDraft.trim()}
+                    className={saveButtonClass}
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetEditing}
+                    disabled={isSaving}
+                    className={cancelButtonClass}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#7A9488]">
+                    Display Name
+                  </p>
+                  <p className="text-sm font-medium text-[#1E2D26] truncate">
+                    {user?.name || '—'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => startEditing('name')}
+                  className={changeButtonClass}
+                >
+                  <Pencil className="w-3 h-3" />
+                  Edit
+                </button>
+              </div>
+            )}
+          </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="account-email" className="text-xs font-mono text-[#4A6358]">
-                Email
-              </label>
-              <input
-                id="account-email"
-                type="email"
-                required
-                value={email}
-                onChange={event => setEmail(event.target.value)}
-                className={inputClass}
-              />
-            </div>
+          {/* Email */}
+          <div className="space-y-2 border-b border-black/8 pb-4">
+            {editing === 'email' ? (
+              <>
+                <label htmlFor="account-email" className="text-xs font-mono text-[#4A6358]">
+                  Email
+                </label>
+                <input
+                  id="account-email"
+                  type="email"
+                  value={emailDraft}
+                  onChange={event => setEmailDraft(event.target.value)}
+                  className={inputClass}
+                />
+                <label htmlFor="account-email-password" className="text-xs font-mono text-[#4A6358]">
+                  Current Password
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="account-email-password"
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder="Required to change email"
+                    value={emailPassword}
+                    onChange={event => setEmailPassword(event.target.value)}
+                    className={inputClass}
+                  />
+                  <button
+                    type="button"
+                    onClick={saveEmail}
+                    disabled={isSaving || !emailDraft.trim() || !emailPassword}
+                    className={saveButtonClass}
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetEditing}
+                    disabled={isSaving}
+                    className={cancelButtonClass}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#7A9488]">
+                    Email
+                  </p>
+                  <p className="text-sm font-medium text-[#1E2D26] truncate">
+                    {user?.email || '—'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => startEditing('email')}
+                  className={changeButtonClass}
+                >
+                  <Pencil className="w-3 h-3" />
+                  Edit
+                </button>
+              </div>
+            )}
+          </div>
 
-            <div className="space-y-3 border-t border-black/8 pt-4">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-[#7A9488]">
-                Change Password (optional)
-              </p>
-
-              <div className="space-y-1.5">
+          {/* Password */}
+          <div className="space-y-2">
+            {editing === 'password' ? (
+              <>
                 <label htmlFor="account-current-password" className="text-xs font-mono text-[#4A6358]">
                   Current Password
                 </label>
@@ -156,53 +281,84 @@ function Settings({ user, signOut, isLoggingOut, onUserUpdated }: SettingsProps)
                   autoComplete="current-password"
                   value={currentPassword}
                   onChange={event => setCurrentPassword(event.target.value)}
-                  placeholder="Required to change email or password"
                   className={inputClass}
                 />
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label htmlFor="account-new-password" className="text-xs font-mono text-[#4A6358]">
-                    New Password
-                  </label>
-                  <input
-                    id="account-new-password"
-                    type="password"
-                    autoComplete="new-password"
-                    value={newPassword}
-                    onChange={event => setNewPassword(event.target.value)}
-                    placeholder="At least 8 characters"
-                    className={inputClass}
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label htmlFor="account-new-password" className="text-xs font-mono text-[#4A6358]">
+                      New Password
+                    </label>
+                    <input
+                      id="account-new-password"
+                      type="password"
+                      autoComplete="new-password"
+                      placeholder="At least 8 characters"
+                      value={newPassword}
+                      onChange={event => setNewPassword(event.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="account-confirm-password" className="text-xs font-mono text-[#4A6358]">
+                      Confirm New Password
+                    </label>
+                    <input
+                      id="account-confirm-password"
+                      type="password"
+                      autoComplete="new-password"
+                      placeholder="Repeat new password"
+                      value={confirmPassword}
+                      onChange={event => setConfirmPassword(event.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label htmlFor="account-confirm-password" className="text-xs font-mono text-[#4A6358]">
-                    Confirm New Password
-                  </label>
-                  <input
-                    id="account-confirm-password"
-                    type="password"
-                    autoComplete="new-password"
-                    value={confirmPassword}
-                    onChange={event => setConfirmPassword(event.target.value)}
-                    placeholder="Repeat new password"
-                    className={inputClass}
-                  />
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={resetEditing}
+                    disabled={isSaving}
+                    className={cancelButtonClass}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={savePassword}
+                    disabled={
+                      isSaving ||
+                      !currentPassword ||
+                      !newPassword ||
+                      newPassword !== confirmPassword
+                    }
+                    className={saveButtonClass}
+                  >
+                    {isSaving && <LoaderCircle className="w-3 h-3 animate-spin inline" />} Save
+                  </button>
                 </div>
+              </>
+            ) : (
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#7A9488]">
+                    Password
+                  </p>
+                  <p className="text-sm font-medium text-[#1E2D26]">••••••••</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => startEditing('password')}
+                  className={changeButtonClass}
+                >
+                  <Pencil className="w-3 h-3" />
+                  Edit
+                </button>
               </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-sm border border-[#386D59] bg-[#386D59] text-white hover:bg-[#2F5C4A] transition-colors font-mono text-xs font-semibold uppercase tracking-wider disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {isSaving && <LoaderCircle className="w-3.5 h-3.5 animate-spin" />}
-              <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
-            </button>
-          </form>
+            )}
+          </div>
         </div>
       )}
 

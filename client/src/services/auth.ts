@@ -64,8 +64,33 @@ export async function getCurrentUser() {
   return result.user
 }
 
-export async function logout() {
-  const response = await fetch(`${API_URL}/auth/logout`, {
+export type UpdateProfileData = {
+  name: string
+  email: string
+  currentPassword?: string
+  newPassword?: string
+}
+
+export async function updateProfile(data: UpdateProfileData) {
+  const response = await fetch(`${API_URL}/auth/me`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data),
+  })
+
+  const result = await response.json()
+
+  if (!response.ok) {
+    throw new Error(result.error || 'Unable to update account.')
+  }
+
+  return result.user as { name: string; email: string }
+}
+
+export async function logout() {  const response = await fetch(`${API_URL}/auth/logout`, {
     method: 'POST',
     credentials: 'include',
   })

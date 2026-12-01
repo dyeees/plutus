@@ -103,10 +103,10 @@ function Settings({ user, signOut, isLoggingOut, onUserUpdated }: SettingsProps)
     'inline-flex items-center gap-1 text-[11px] font-mono uppercase tracking-wider text-[#386D59] hover:text-[#C8860A] hover:underline underline-offset-2 px-1 py-1.5 transition-colors shrink-0'
 
   const saveButtonClass =
-    'text-[11px] font-mono uppercase tracking-wider text-white bg-[#C8860A] hover:bg-[#A86F08] px-3 py-1.5 rounded-sm transition-colors shrink-0 disabled:opacity-60 disabled:cursor-not-allowed'
+    'inline-flex items-center justify-center gap-1.5 h-8 px-3 text-[11px] font-mono uppercase tracking-wider text-white bg-[#386D59] border border-[#386D59] hover:bg-[#2F5C4A] rounded-sm transition-colors shrink-0 disabled:opacity-60 disabled:cursor-not-allowed'
 
   const cancelButtonClass =
-    'text-[11px] font-mono uppercase tracking-wider text-[#4A6358] hover:text-[#1E2D26] border border-black/10 bg-[#E8E4DA] hover:bg-[#E2DED4] px-3 py-1.5 rounded-sm transition-colors shrink-0'
+    'inline-flex items-center justify-center gap-1.5 h-8 px-3 text-[11px] font-mono uppercase tracking-wider text-[#386D59] bg-transparent border border-[#386D59]/40 hover:bg-[#386D59]/10 hover:text-[#2F5C4A] rounded-sm transition-colors shrink-0 disabled:opacity-60 disabled:cursor-not-allowed'
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">

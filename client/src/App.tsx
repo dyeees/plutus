@@ -201,7 +201,6 @@ function App() {
 
           {currentScreen === 'settings' && (
             <Settings
-              user={user}
               signOut={signOut}
               isLoggingOut={isLoggingOut}
             />

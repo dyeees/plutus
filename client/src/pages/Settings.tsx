@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { UserRound, ChevronRight } from 'lucide-react'
+import { UserRound, ChevronRight, LogOut } from 'lucide-react'
 
 function Settings() {
   const [activeSection, setActiveSection] = useState<string | null>(null)
@@ -45,6 +45,17 @@ function Settings() {
 
         </div>
       )}
+
+      {/* Log Out */}
+      <div>
+        <button
+          type="button"
+          className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-sm border border-[#C0392B]/30 bg-[#C0392B]/8 text-[#C0392B] hover:bg-[#C0392B] hover:text-white transition-colors font-mono text-xs font-semibold uppercase tracking-wider cursor-pointer"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span>Log Out</span>
+        </button>
+      </div>
     </div>
   )
 }

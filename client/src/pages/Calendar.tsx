@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react'
-import { ChevronLeft, ChevronRight, CalendarIcon, ArrowUpRight, Check, Loader2 } from "lucide-react"
+import { ChevronLeft, ChevronRight, CalendarIcon, ArrowUpRight, Loader2 } from "lucide-react"
 import { getBills, payBillOccurrence, cachedBills } from '../services/bills'
 import { getLoans, payLoanInstallment, cachedLoans } from '../services/loans'
 

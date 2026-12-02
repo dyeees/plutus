@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Receipt, Plus, Check, ShieldCheck } from "lucide-react";
+import { Receipt, Plus, Check, ShieldCheck, ArrowUpRight } from "lucide-react";
 
 import { getBills, payBillOccurrence, cachedBills } from '../services/bills'
 import { getLoans, payLoanInstallment, cachedLoans } from '../services/loans'
-import { formatMoney, formatLongDate } from '../lib/format'
+import { formatMoney, formatLongDate, formatCategory } from '../lib/format'
 
 type DashboardProps = {
   navigate: (screen: string, params?: { returnTo?: string; record?: any }) => void;
@@ -268,13 +268,85 @@ export default function Dashboard({ navigate }: DashboardProps) {
               <div className="text-xs font-mono">
                 <span className="font-semibold block text-sm text-[#1E2D26]">Ledger Balanced &amp; Fully Settled</span>
                 <span className="text-[#4A6358]">
-                  All recorded obligations for this cycle have been cleared. No outstanding liabilities remain.
+                  All recorded obligations have been cleared. No outstanding liabilities remain.
                 </span>     
               </div>
             </div>
           )}
         </>
       )}
+
+      {/* Snapshot */}
+      <div className="border border-black/10 bg-[#EFECE4] rounded-sm divide-y divide-black/8">
+        <div className="p-4 sm:p-5 flex items-center justify-between">
+          <div>
+            <h3 className="font-serif text-lg font-medium text-[#1E2D26]">Ledger Snapshot</h3>
+            <p className="text-xs text-[#4A6358] font-mono">Recent entries &amp; upcoming schedules</p>
+          </div>
+          <button
+            onClick={() => navigate('finances')}
+            className="text-xs font-mono text-[#C8860A] hover:underline flex items-center gap-1 transition-colors"
+          >
+            <span>Complete Register ({bills.length})</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="divide-y divide-black/5">
+          {bills.slice(0, 5).map(bill => {
+            const catConfig =
+              formatCategory[(bill.classification || 'Utilities') as keyof typeof formatCategory] ??
+              formatCategory.Utilities
+            const isPaid = bill.status === 'paid'
+            return (
+              <div
+                key={bill.id}
+                className="p-3.5 sm:px-5 flex items-center justify-between gap-3 hover:bg-[#E8E4DA] transition-colors group cursor-pointer"
+                onClick={() => navigate('record-detail', { record: bill })}
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-medium text-[#1E2D26] group-hover:text-[#C8860A] transition-colors truncate">
+                        {bill.name}
+                      </p>
+                      <span
+                        className="font-mono text-[10px] px-2 py-0.2 rounded-xs border"
+                        style={{
+                          color: catConfig.color,
+                          backgroundColor: catConfig.bg,
+                          borderColor: catConfig.border,
+                        }}
+                      >
+                        {bill.classification}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#7A9488] font-mono mt-0.5">
+                      Due {bill.dueDate} · {bill.recurrence}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-right shrink-0 flex items-center gap-4">
+                  <div>
+                    <div className="font-mono text-sm sm:text-base font-semibold tabular-numbers text-[#1E2D26]">
+                      {formatMoney(bill.amount)}
+                    </div>
+                    <span
+                      className={`font-mono text-[10px] uppercase tracking-wider inline-block ${
+                        isPaid ? 'text-[#2E7D52]' : 'text-[#C8860A]'
+                      }`}
+                    >
+                      {isPaid ? 'Settled' : 'Pending'}
+                    </span>
+                  </div>
+                  <ArrowUpRight className="w-4 h-4 text-[#7A9488] group-hover:text-[#1E2D26] transition-colors hidden sm:block" />
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
     </div>
   );
 }

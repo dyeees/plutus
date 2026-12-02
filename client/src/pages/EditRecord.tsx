@@ -88,7 +88,7 @@ export default function EditRecord({ record, onCancel, onSaved }: EditRecordProp
 
   const months = Number(durationMonths) || 0
   const installmentCount =
-    {
+    ({
       'One-time': 1,
       Monthly: months,
       'Bi-weekly': Math.ceil(months * 2),
@@ -96,7 +96,7 @@ export default function EditRecord({ record, onCancel, onSaved }: EditRecordProp
       Quarterly: Math.ceil(months / 3),
       Semiannual: Math.ceil(months / 6),
       Annually: Math.ceil(months / 12),
-    }[recurrence] ?? 0
+    } as Record<string, number>)[recurrence] ?? 0
 
   const totalInterest = Number(loanAmount) * (Number(interestRate) / 100) * months
   const totalRepayment = Number(loanAmount) + totalInterest

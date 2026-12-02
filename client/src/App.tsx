@@ -86,15 +86,15 @@ function App() {
     try {
       if (isSignUp) {
         await signup({
-          name: form.name,
-          email: form.email,
-          password: form.password,
+          name: form.name ?? '',
+          email: form.email ?? '',
+          password: form.password ?? '',
         })
         alert('Account created successfully! You can now sign in.')
       } else {
         const result = await login({
-          email: form.email,
-          password: form.password,
+          email: form.email ?? '',
+          password: form.password ?? '',
         })
 
         setUser({

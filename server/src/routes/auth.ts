@@ -255,6 +255,62 @@ authRouter.patch('/me', async (req, res) => {
   }
 })
 
+authRouter.delete('/me', async (req, res) => {
+  try {
+    if (!req.session.user) {
+      res.status(401).json({ error: 'Not authenticated.' })
+      return
+    }
+
+    const { currentPassword } = req.body
+
+    if (typeof currentPassword !== 'string' || !currentPassword) {
+      res.status(400).json({ error: 'Enter your current password.' })
+      return
+    }
+
+    const { rows } = await pool.query(
+      `SELECT password_hash FROM users WHERE id = $1 LIMIT 1`,
+      [req.session.user.id],
+    )
+
+    const user = rows[0] as { password_hash: string } | undefined
+
+    if (!user) {
+      res.status(401).json({ error: 'Not authenticated.' })
+      return
+    }
+
+    const isPasswordValid = await bcrypt.compare(currentPassword, user.password_hash)
+
+    if (!isPasswordValid) {
+      res.status(401).json({ error: 'Current password is incorrect.' })
+      return
+    }
+
+    await pool.query(`DELETE FROM users WHERE id = $1`, [req.session.user.id])
+
+    req.session.destroy(error => {
+      if (error) {
+        console.error(error)
+        res.status(500).json({ error: 'Unable to delete account.' })
+        return
+      }
+
+      res.clearCookie('plutus.sid', {
+        path: '/',
+      })
+
+      res.status(200).json({
+        message: 'Account deleted successfully.',
+      })
+    })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
 authRouter.post('/logout', (req, res) => {
   req.session.destroy((error) => {
     if (error) {

@@ -18,6 +18,7 @@ function App() {
   const [authenticated, setAuthenticated] = useState(false)
   const [isCheckingSession, setIsCheckingSession] = useState(true)
   const [user, setUser] = useState<{name: string, email: string} | null>(null)
+  const [settingsResetToken, setSettingsResetToken] = useState(0)
   useEffect(() => {
     async function checkSession() {
       try {
@@ -175,6 +176,11 @@ function App() {
       '',
       window.location.pathname
     )
+
+    if (screen === 'settings') {
+      setSettingsResetToken(token => token + 1)
+    }
+
     setCurrentScreen(screen)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -213,6 +219,7 @@ function App() {
               isLoggingOut={isLoggingOut}
               onUserUpdated={next => setUser(next)}
               onAccountDeleted={handleAccountDeleted}
+              resetToken={settingsResetToken}
             />
           )}
 

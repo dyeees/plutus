@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { UserRound, ChevronRight, LogOut, LoaderCircle, Pencil, Trash2 } from 'lucide-react'
 
 import { updateProfile, deleteAccount } from '../services/auth'
@@ -9,6 +9,7 @@ type SettingsProps = {
   isLoggingOut: boolean
   onUserUpdated: (user: { name: string; email: string }) => void
   onAccountDeleted: () => void
+  resetToken: number
 }
 
 type EditingField = 'name' | 'email' | 'password' | null
@@ -19,6 +20,7 @@ function Settings({
   isLoggingOut,
   onUserUpdated,
   onAccountDeleted,
+  resetToken,
 }: SettingsProps) {
   const [activeSection, setActiveSection] = useState<string | null>(null)
   const [editing, setEditing] = useState<EditingField>(null)
@@ -44,6 +46,15 @@ function Settings({
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
+
+  const previousResetToken = useRef(resetToken)
+
+  useEffect(() => {
+    if (previousResetToken.current === resetToken) return
+    previousResetToken.current = resetToken
+    setActiveSection(null)
+    window.history.replaceState({ screen: 'settings' }, '', window.location.pathname)
+  }, [resetToken])
 
   function openSection(title: string) {
     setActiveSection(title)
@@ -153,7 +164,7 @@ function Settings({
       {activeSection === null ? (
         <div className="space-y-3">
           {[
-          { title: 'Account', description: 'Manage your account information', icon: UserRound },
+          { title: 'Account', description: 'Manage your account', icon: UserRound },
         ].map(({ title, description, icon: Icon }) => (
           <button
             key={title}

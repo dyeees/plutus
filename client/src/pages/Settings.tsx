@@ -1,18 +1,25 @@
 import { useEffect, useState } from 'react'
-import { UserRound, ChevronRight, LogOut, LoaderCircle, Pencil } from 'lucide-react'
+import { UserRound, ChevronRight, LogOut, LoaderCircle, Pencil, Trash2 } from 'lucide-react'
 
-import { updateProfile } from '../services/auth'
+import { updateProfile, deleteAccount } from '../services/auth'
 
 type SettingsProps = {
   user: { name: string; email: string } | null
   signOut: () => void
   isLoggingOut: boolean
   onUserUpdated: (user: { name: string; email: string }) => void
+  onAccountDeleted: () => void
 }
 
 type EditingField = 'name' | 'email' | 'password' | null
 
-function Settings({ user, signOut, isLoggingOut, onUserUpdated }: SettingsProps) {
+function Settings({
+  user,
+  signOut,
+  isLoggingOut,
+  onUserUpdated,
+  onAccountDeleted,
+}: SettingsProps) {
   const [activeSection, setActiveSection] = useState<string | null>(null)
   const [editing, setEditing] = useState<EditingField>(null)
   const [isSaving, setIsSaving] = useState(false)
@@ -23,6 +30,11 @@ function Settings({ user, signOut, isLoggingOut, onUserUpdated }: SettingsProps)
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [deletePassword, setDeletePassword] = useState('')
+  const [deleteConfirmText, setDeleteConfirmText] = useState('')
+  const [isDeleting, setIsDeleting] = useState(false)
 
   useEffect(() => {
     function handlePopState() {
@@ -96,8 +108,22 @@ function Settings({ user, signOut, isLoggingOut, onUserUpdated }: SettingsProps)
     runUpdate({ currentPassword, password: newPassword })
   }
 
+  async function handleDeleteAccount() {
+    if (!deletePassword || deleteConfirmText !== 'DELETE') return
+
+    try {
+      setIsDeleting(true)
+      await deleteAccount(deletePassword)
+      onAccountDeleted()
+    } catch (error) {
+      console.error('Failed to delete account:', error)
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
   const inputClass =
-    'w-full bg-white border border-black/12 rounded-sm px-3.5 py-2 text-sm text-[#1E2D26] placeholder-[#7A9488] focus:outline-none focus:border-[#C8860A] transition-colors shadow-sm'
+    'w-full bg-white border border-black/12 rounded-sm px-3.5 py-2 text-sm font-mono text-[#1E2D26] placeholder-[#7A9488] focus:outline-none focus:border-[#C8860A] transition-colors shadow-sm'
 
   const changeButtonClass =
     'inline-flex items-center gap-1 text-[11px] font-mono uppercase tracking-wider text-[#386D59] hover:text-[#C8860A] hover:underline underline-offset-2 px-1 py-1.5 transition-colors shrink-0'
@@ -107,6 +133,9 @@ function Settings({ user, signOut, isLoggingOut, onUserUpdated }: SettingsProps)
 
   const cancelButtonClass =
     'inline-flex items-center justify-center gap-1.5 h-8 px-3 text-[11px] font-mono uppercase tracking-wider text-[#386D59] bg-transparent border border-[#386D59]/40 hover:bg-[#386D59]/10 hover:text-[#2F5C4A] rounded-sm transition-colors shrink-0 disabled:opacity-60 disabled:cursor-not-allowed'
+
+  const deleteButtonClass =
+    'inline-flex items-center justify-center gap-1.5 h-8 px-3 text-[11px] font-mono uppercase tracking-wider text-white bg-[#C0392B] border border-[#C0392B] hover:bg-[#a12d20] rounded-sm transition-colors shrink-0 disabled:opacity-60 disabled:cursor-not-allowed'
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -357,6 +386,78 @@ function Settings({ user, signOut, isLoggingOut, onUserUpdated }: SettingsProps)
                   Edit
                 </button>
               </div>
+            )}
+          </div>
+
+          {/* Delete Account */}
+          <div className="border-t border-black/8 pt-4 space-y-3">
+            {showDeleteConfirm ? (
+              <>
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#C0392B]">
+                    Delete Account
+                  </p>
+                  <p className="font-mono text-xs text-[#4A6358] mt-1">
+                    This permanently removes your account, bills, and loans. This cannot be undone.
+                  </p>
+                </div>
+
+                <label htmlFor="delete-password" className="text-xs font-mono text-[#4A6358]">
+                  Current Password
+                </label>
+                <input
+                  id="delete-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={deletePassword}
+                  onChange={event => setDeletePassword(event.target.value)}
+                  className={inputClass}
+                />
+
+                <label htmlFor="delete-confirm" className="text-xs font-mono text-[#4A6358]">
+                  Type DELETE to confirm
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="delete-confirm"
+                    type="text"
+                    value={deleteConfirmText}
+                    onChange={event => setDeleteConfirmText(event.target.value)}
+                    placeholder="DELETE"
+                    className={inputClass}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleDeleteAccount}
+                    disabled={isDeleting || !deletePassword || deleteConfirmText !== 'DELETE'}
+                    className={deleteButtonClass}
+                  >
+                    {isDeleting && <LoaderCircle className="w-3 h-3 animate-spin" />}
+                    Delete
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowDeleteConfirm(false)
+                      setDeletePassword('')
+                      setDeleteConfirmText('')
+                    }}
+                    disabled={isDeleting}
+                    className={cancelButtonClass}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowDeleteConfirm(true)}
+                className={deleteButtonClass}
+              >
+                <Trash2 className="w-3 h-3" />
+                Delete Account
+              </button>
             )}
           </div>
         </div>

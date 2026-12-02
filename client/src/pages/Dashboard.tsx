@@ -72,6 +72,60 @@ export default function Dashboard({ navigate }: DashboardProps) {
     }
   }
 
+  const uniqueLoans = Array.from(
+    loans
+      .reduce<Map<number, any>>((map, loan) => {
+        const current = map.get(loan.id)
+
+        if (!current) {
+          map.set(loan.id, loan)
+          return map
+        }
+
+        const currentUnpaid = current.status !== 'paid'
+        const nextUnpaid = loan.status !== 'paid'
+
+        if (nextUnpaid && !currentUnpaid) {
+          map.set(loan.id, loan)
+          return map
+        }
+
+        if (nextUnpaid === currentUnpaid) {
+          const currentDate = String(current.dueDate || current.firstDueDate || '')
+          const nextDate = String(loan.dueDate || loan.firstDueDate || '')
+          if (nextDate < currentDate) map.set(loan.id, loan)
+        }
+
+        return map
+      }, new Map<number, any>())
+      .values(),
+  )
+
+  const snapshotRecords = [
+    ...bills.map(bill => ({
+      key: `bill-${bill.id}-${bill.occurrenceId ?? 'none'}`,
+      type: 'bill' as const,
+      record: { ...bill, type: 'bill' },
+      name: bill.name,
+      category: bill.classification || 'Utilities',
+      dueDate: bill.dueDate,
+      amount: Number(bill.amount || 0),
+      isPaid: bill.status === 'paid',
+    })),
+    ...uniqueLoans.map(loan => ({
+      key: `loan-${loan.id}`,
+      type: 'loan' as const,
+      record: { ...loan, type: 'loan' },
+      name: loan.name,
+      category: 'Loans',
+      dueDate: loan.dueDate || loan.firstDueDate,
+      amount: Number(loan.amountDue || 0),
+      isPaid: loan.status === 'paid',
+    })),
+  ]
+    .filter(item => !item.isPaid)
+    .sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')))
+
   const totalCommitted = records.reduce((sum, r) => sum + r.amount, 0)
   const settledRecords = records.filter(r => r.isPaid)
   const pendingRecords = records.filter(r => !r.isPaid)
@@ -287,28 +341,31 @@ export default function Dashboard({ navigate }: DashboardProps) {
             onClick={() => navigate('finances')}
             className="text-xs font-mono text-[#C8860A] hover:underline flex items-center gap-1 transition-colors"
           >
-            <span>Complete Register ({bills.length})</span>
+            <span>View All Records</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
         <div className="divide-y divide-black/5">
-          {bills.slice(0, 5).map(bill => {
+          {snapshotRecords.slice(0, 3).map(item => {
             const catConfig =
-              formatCategory[(bill.classification || 'Utilities') as keyof typeof formatCategory] ??
+              formatCategory[item.category as keyof typeof formatCategory] ??
               formatCategory.Utilities
-            const isPaid = bill.status === 'paid'
+            const isOverdue =
+              !item.isPaid &&
+              Boolean(item.dueDate) &&
+              new Date(item.dueDate) < new Date(new Date().setHours(0, 0, 0, 0))
             return (
               <div
-                key={bill.id}
+                key={item.key}
                 className="p-3.5 sm:px-5 flex items-center justify-between gap-3 hover:bg-[#E8E4DA] transition-colors group cursor-pointer"
-                onClick={() => navigate('record-detail', { record: bill })}
+                onClick={() => navigate('record-detail', { record: item.record })}
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-medium text-[#1E2D26] group-hover:text-[#C8860A] transition-colors truncate">
-                        {bill.name}
+                        {item.name}
                       </p>
                       <span
                         className="font-mono text-[10px] px-2 py-0.2 rounded-xs border"
@@ -318,11 +375,11 @@ export default function Dashboard({ navigate }: DashboardProps) {
                           borderColor: catConfig.border,
                         }}
                       >
-                        {bill.classification}
+                        {item.category}
                       </span>
                     </div>
                     <p className="text-xs text-[#7A9488] font-mono mt-0.5">
-                      Due {bill.dueDate} · {bill.recurrence}
+                      Due {item.dueDate}
                     </p>
                   </div>
                 </div>
@@ -330,14 +387,18 @@ export default function Dashboard({ navigate }: DashboardProps) {
                 <div className="text-right shrink-0 flex items-center gap-4">
                   <div>
                     <div className="font-mono text-sm sm:text-base font-semibold tabular-numbers text-[#1E2D26]">
-                      {formatMoney(bill.amount)}
+                      {formatMoney(item.amount)}
                     </div>
                     <span
                       className={`font-mono text-[10px] uppercase tracking-wider inline-block ${
-                        isPaid ? 'text-[#2E7D52]' : 'text-[#C8860A]'
+                        isOverdue
+                          ? 'text-[#C0392B]'
+                          : item.isPaid
+                            ? 'text-[#2E7D52]'
+                            : 'text-[#C8860A]'
                       }`}
                     >
-                      {isPaid ? 'Settled' : 'Pending'}
+                      {isOverdue ? 'Overdue' : item.isPaid ? 'Settled' : 'Pending'}
                     </span>
                   </div>
                   <ArrowUpRight className="w-4 h-4 text-[#7A9488] group-hover:text-[#1E2D26] transition-colors hidden sm:block" />

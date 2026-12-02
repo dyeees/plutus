@@ -132,6 +132,13 @@ function App() {
     }
   }
 
+  const handleAccountDeleted = () => {
+    setAuthenticated(false)
+    setUser(null)
+    setCurrentScreen('overview')
+    setServerError(null)
+  }
+
   if (isCheckingSession) {
     return <div className="min-h-screen flex items-center justify-center">
       Loading Plutus...
@@ -205,6 +212,7 @@ function App() {
               signOut={signOut}
               isLoggingOut={isLoggingOut}
               onUserUpdated={next => setUser(next)}
+              onAccountDeleted={handleAccountDeleted}
             />
           )}
 

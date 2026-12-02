@@ -90,7 +90,27 @@ export async function updateProfile(data: UpdateProfileData) {
   return result.user as { name: string; email: string }
 }
 
-export async function logout() {  const response = await fetch(`${API_URL}/auth/logout`, {
+export async function deleteAccount(currentPassword: string) {
+  const response = await fetch(`${API_URL}/auth/me`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ currentPassword }),
+  })
+
+  const result = await response.json()
+
+  if (!response.ok) {
+    throw new Error(result.error || 'Unable to delete account.')
+  }
+
+  return result
+}
+
+export async function logout() {
+  const response = await fetch(`${API_URL}/auth/logout`, {
     method: 'POST',
     credentials: 'include',
   })

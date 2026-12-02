@@ -14,6 +14,10 @@ type SettingsProps = {
 
 type EditingField = 'name' | 'email' | 'password' | null
 
+const settingsSections = [
+  { title: 'Account', description: 'Manage your account', icon: UserRound },
+]
+
 function Settings({
   user,
   signOut,
@@ -134,7 +138,7 @@ function Settings({
   }
 
   const inputClass =
-    'w-full bg-white border border-black/12 rounded-sm px-3.5 py-2 text-sm font-mono text-[#1E2D26] placeholder-[#7A9488] focus:outline-none focus:border-[#C8860A] transition-colors shadow-sm'
+    'w-full bg-white border border-black/12 rounded-sm px-3.5 py-2 text-sm text-[#1E2D26] placeholder-[#7A9488] focus:outline-none focus:border-[#C8860A] transition-colors shadow-sm'
 
   const changeButtonClass =
     'inline-flex items-center gap-1 text-[11px] font-mono uppercase tracking-wider text-[#386D59] hover:text-[#C8860A] hover:underline underline-offset-2 px-1 py-1.5 transition-colors shrink-0'
@@ -148,24 +152,26 @@ function Settings({
   const deleteButtonClass =
     'inline-flex items-center justify-center gap-1.5 h-8 px-3 text-[11px] font-mono uppercase tracking-wider text-white bg-[#C0392B] border border-[#C0392B] hover:bg-[#a12d20] rounded-sm transition-colors shrink-0 disabled:opacity-60 disabled:cursor-not-allowed'
 
+  const activeSectionMeta = settingsSections.find(
+    section => section.title === activeSection,
+  )
+
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       {/* Page Header */}
       <div className="border-b border-black/10 pb-3">
         <span className="font-mono text-[10px] tracking-[0.2em] uppercase text-[#C8860A]">
-          {activeSection === 'Account' ? 'Manage your account information' : 'Settings & Configuration'}
+          {activeSectionMeta ? activeSectionMeta.description : 'Settings & Configuration'}
         </span>
         <h2 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#1E2D26] mt-0.5">
-          {activeSection === 'Account' ? 'Account' : 'Preferences'}
+          {activeSectionMeta ? activeSectionMeta.title : 'Preferences'}
         </h2>
       </div>
 
       {/* Settings Sections */}
       {activeSection === null ? (
         <div className="space-y-3">
-          {[
-          { title: 'Account', description: 'Manage your account', icon: UserRound },
-        ].map(({ title, description, icon: Icon }) => (
+          {settingsSections.map(({ title, description, icon: Icon }) => (
           <button
             key={title}
             onClick={() => openSection(title)}
@@ -333,7 +339,7 @@ function Settings({
                       id="account-new-password"
                       type="password"
                       autoComplete="new-password"
-                      placeholder="At least 8 characters"
+                      placeholder="New password"
                       value={newPassword}
                       onChange={event => setNewPassword(event.target.value)}
                       className={inputClass}

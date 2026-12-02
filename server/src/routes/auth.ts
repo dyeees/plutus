@@ -200,11 +200,6 @@ authRouter.patch('/me', async (req, res) => {
       }
     }
 
-    if (wantsPassword && newPassword.length < 8) {
-      res.status(400).json({ error: 'New password must be at least 8 characters.' })
-      return
-    }
-
     if (wantsEmail) {
       const duplicate = await pool.query(
         `SELECT id FROM users WHERE email = $1 AND id <> $2 LIMIT 1`,

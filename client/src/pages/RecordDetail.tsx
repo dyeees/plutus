@@ -128,15 +128,17 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
               <span>Edit Entry</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={handleRemove}
-            disabled={isUpdating}
-            className="text-xs font-mono text-[#C0392B] hover:text-white px-3 py-1.5 rounded-sm border border-[#C0392B]/30 bg-[#C0392B]/8 hover:bg-[#C0392B] flex items-center gap-1.5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>Remove</span>
-          </button>
+          {!isPaid && (
+            <button
+              type="button"
+              onClick={handleRemove}
+              disabled={isUpdating}
+              className="text-xs font-mono text-[#C0392B] hover:text-white px-3 py-1.5 rounded-sm border border-[#C0392B]/30 bg-[#C0392B]/8 hover:bg-[#C0392B] flex items-center gap-1.5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Remove</span>
+            </button>
+          )}
         </div>
       </div>
 

@@ -129,6 +129,8 @@ export default function Dashboard({ navigate }: DashboardProps) {
     .sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')))
 
   const now = new Date()
+  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0)
+  const billingCycleLabel = `${now.toLocaleDateString('en-US', { month: 'long' })} 1 - ${monthEnd.getDate()}, ${now.getFullYear()}`
   const cycleRecords = records.filter(record => {
     if (!record.isPaid) return true
     if (!record.dueDate) return false
@@ -179,7 +181,7 @@ export default function Dashboard({ navigate }: DashboardProps) {
               Billing Cycle
             </span>
             <span className="font-mono text-xs text-[#4A6358]">
-              November 1 - 30, 2026
+              {billingCycleLabel}
             </span>
           </div>
           <h2 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#1E2D26]">

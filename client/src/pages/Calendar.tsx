@@ -68,13 +68,13 @@ export default function Calendar({ navigate }: CalendarProps) {
 
   const safeBills = useMemo(() => [
     ...bills.map(bill => {
-      const isPaid = bill.status === 'paid'
+      const isPaid = bill.status === 'Settled'
       const isOverdue = !isPaid && bill.dueDate && new Date(bill.dueDate).getTime() < today
       return { ...bill, type: 'bill', isPaid, isOverdue, displayStatus: getRecordStatus(bill.dueDate, isPaid) }
     }),
     ...loans.map(loan => {
       const dueDate = loan.dueDate || loan.firstDueDate
-      const isPaid = loan.status === 'paid'
+      const isPaid = loan.status === 'Settled'
       const isOverdue = !isPaid && dueDate && new Date(dueDate).getTime() < today
       return {
         ...loan,
@@ -231,7 +231,7 @@ export default function Calendar({ navigate }: CalendarProps) {
                           hasOverdue ? 'Overdue' :
                           hasPending ? 'Pending' :
                           hasUpcoming ? 'Upcoming' :
-                          'Paid'
+                          'Settled'
                         }
                       />
                     )}

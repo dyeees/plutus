@@ -50,7 +50,7 @@ export const formatCategory = {
 }
 
 export type RecordStatus = {
-  label: 'Upcoming' | 'Pending' | 'Overdue' | 'Paid'
+  label: 'Upcoming' | 'Pending' | 'Overdue' | 'Settled'
   color: string
 }
 
@@ -58,7 +58,7 @@ export function getRecordStatus(
   dueDate: string | undefined | null,
   isPaid: boolean,
 ): RecordStatus {
-  if (isPaid) return { label: 'Paid', color: '#2E7D52' }
+  if (isPaid) return { label: 'Settled', color: '#2E7D52' }
 
   if (!dueDate) return { label: 'Upcoming', color: '#0284C7' }
 

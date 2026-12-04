@@ -150,7 +150,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
           <div className="flex items-center gap-3">
             <div 
               className={`w-9 h-9 rounded-sm border flex items-center justify-center shrink-0 ${
-              status.label === 'Paid'
+              status.label === 'Settled'
                 ? 'bg-[#2E7D52]/12 text-[#2E7D52] border-[#2E7D52]/30' 
                 : status.label === 'Overdue'
                   ? 'bg-[#C0392B]/12 text-[#C0392B] border-[#C0392B]/30'  
@@ -159,7 +159,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
                     : 'bg-[#C8860A]/12 text-[#C8860A] border-[#C8860A]/30'
               }`}
             >
-              {status.label === 'Paid' ? (
+              {status.label === 'Settled' ? (
                 <Check className="w-5 h-5 stroke-[2.5]" />
               ) : status.label === 'Overdue' ? (
                 <AlertCircle className="w-5 h-5 stroke-2" />
@@ -173,7 +173,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
                 {status.label}
               </div>
               <p className="font-mono text-xs text-[#4A6358]">
-                {status.label === 'Paid'
+                {status.label === 'Settled'
                   ? `Marked paid on ${formatLongDate(record?.paidAt || record?.dueDate)}`
                   : status.label === 'Overdue'
                     ? `Not paid since ${formatLongDate(record?.dueDate)}`

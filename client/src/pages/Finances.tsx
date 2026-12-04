@@ -182,7 +182,7 @@ export default function Finances({ navigate }: FinancesProps) {
             {[
               { id: 'all', label: 'All (0)' },
               { id: 'unpaid', label: 'Unpaid (0)' },
-              { id: 'paid', label: 'Paid (0)' },
+              { id: 'paid', label: 'Settled (0)' },
             ].map(tab => (
               <button
                 key={tab.id}

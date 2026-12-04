@@ -107,6 +107,12 @@ export default function Finances({ navigate }: FinancesProps) {
     return 0
   })
 
+  const filterCounts = {
+    all: searchedRecords.length,
+    unpaid: searchedRecords.filter(record => !record.isPaid).length,
+    paid: searchedRecords.filter(record => record.isPaid).length,
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -180,9 +186,9 @@ export default function Finances({ navigate }: FinancesProps) {
             </span>
 
             {[
-              { id: 'all', label: 'All (0)' },
-              { id: 'unpaid', label: 'Unpaid (0)' },
-              { id: 'paid', label: 'Settled (0)' },
+              { id: 'all', label: `All (${filterCounts.all})` },
+              { id: 'unpaid', label: `Unpaid (${filterCounts.unpaid})` },
+              { id: 'paid', label: `Settled (${filterCounts.paid})` },
             ].map(tab => (
               <button
                 key={tab.id}

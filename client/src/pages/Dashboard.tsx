@@ -45,10 +45,12 @@ export default function Dashboard({ navigate }: DashboardProps) {
     ...bills.map(b => ({
       amount: Number(b.amount || 0),
       isPaid: b.status === 'paid',
+      dueDate: b.dueDate,
     })),
     ...loans.map(l => ({
       amount: Number(l.amountDue || (l.totalRepayment / (l.installmentCount || 1)) || 0),
       isPaid: l.status === 'paid',
+      dueDate: l.dueDate || l.firstDueDate,
     })),
   ]
 
@@ -126,9 +128,18 @@ export default function Dashboard({ navigate }: DashboardProps) {
     .filter(item => !item.isPaid)
     .sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')))
 
-  const totalCommitted = records.reduce((sum, r) => sum + r.amount, 0)
-  const settledRecords = records.filter(r => r.isPaid)
-  const pendingRecords = records.filter(r => !r.isPaid)
+  const now = new Date()
+  const cycleRecords = records.filter(record => {
+    if (!record.isPaid) return true
+    if (!record.dueDate) return false
+
+    const due = new Date(record.dueDate)
+    return due.getFullYear() === now.getFullYear() && due.getMonth() === now.getMonth()
+  })
+
+  const totalCommitted = cycleRecords.reduce((sum, r) => sum + r.amount, 0)
+  const settledRecords = cycleRecords.filter(r => r.isPaid)
+  const pendingRecords = cycleRecords.filter(r => !r.isPaid)
   const settledAmount = settledRecords.reduce((sum, r) => sum + r.amount, 0)
   const outstandingAmount = pendingRecords.reduce((sum, r) => sum + r.amount, 0)
   const percentSettled = totalCommitted > 0 ? Math.round((settledAmount / totalCommitted) * 100) : 0
@@ -209,7 +220,7 @@ export default function Dashboard({ navigate }: DashboardProps) {
           <div className="p-4 sm:p-5 space-y-2">
             <div className="flex items-center justify-between text-[11px] font-mono tracking-wider uppercase text-[#4A6358]">
               <span>Total Commitment</span>
-              <span className="text-[#7A9488]">{bills.length + loans.length} bills</span>
+              <span className="text-[#7A9488]">{cycleRecords.length} bills</span>
             </div>
               <div className="font-mono text-2xl sm:text-3xl font-medium tabular-numbers text-[#1E2D26]">
                 {formatMoney(totalCommitted)}
@@ -247,7 +258,7 @@ export default function Dashboard({ navigate }: DashboardProps) {
             <div className="font-mono text-2xl sm:text-3xl font-medium tabular-numbers text-[#1E2D26]">
               {formatMoney(outstandingAmount)}
             </div>
-            <p className="text-[11px] text-[#7A9488] font-mono">Remaining to clear this cycle</p>
+            <p className="text-[11px] text-[#7A9488] font-mono">Remaining unpaid balance</p>
           </div>
         </div>
         

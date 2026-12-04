@@ -5,8 +5,14 @@ import {
 } from "lucide-react"
 
 import { formatMoney, formatCategory, formatLongDate, getRecordStatus } from '../lib/format'
-import { payBillOccurrence, unpayBillOccurrence } from '../services/bills'
-import { payLoanInstallment, unpayLoanInstallment, getLoanInstallments } from '../services/loans'
+import { payBillOccurrence, unpayBillOccurrence, deleteBillOccurrence, deleteBill } from '../services/bills'
+import {
+  payLoanInstallment,
+  unpayLoanInstallment,
+  getLoanInstallments,
+  deleteLoanInstallment,
+  deleteLoan,
+} from '../services/loans'
 
 export default function RecordDetail({ record, navigate, returnTo }: any) {
   const categoryKey = (record?.classification || 'Housing') as keyof typeof formatCategory
@@ -67,6 +73,35 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
     }
   }
 
+  async function handleRemove() {
+    const isLoan = record?.type === 'loan'
+    const label = isLoan ? 'installment' : 'occurrence'
+
+    if (!window.confirm(`Delete this ${label}? This cannot be undone.`)) return
+
+    try {
+      setIsUpdating(true)
+
+      if (isLoan) {
+        if (record.installmentId) {
+          await deleteLoanInstallment(record.id, record.installmentId)
+        } else {
+          await deleteLoan(record.id)
+        }
+      } else if (record.occurrenceId) {
+        await deleteBillOccurrence(record.id, record.occurrenceId)
+      } else {
+        await deleteBill(record.id)
+      }
+
+      navigate(returnTo === 'dashboard' ? 'dashboard' : returnTo === 'calendar' ? 'calendar' : 'finances')
+    } catch (error) {
+      console.error('Failed to delete record:', error)
+    } finally {
+      setIsUpdating(false)
+    }
+  }
+
   if (!record) return null
 
   const backTarget = returnTo === 'dashboard' ? 'dashboard' : returnTo === 'calendar' ? 'calendar' : 'finances'
@@ -99,8 +134,10 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
             </button>
           )}
           <button
-            /*onClick={}*/
-            className="text-xs font-mono text-[#C0392B] hover:text-white px-3 py-1.5 rounded-sm border border-[#C0392B]/30 bg-[#C0392B]/8 hover:bg-[#C0392B] flex items-center gap-1.5 transition-colors"
+            type="button"
+            onClick={handleRemove}
+            disabled={isUpdating}
+            className="text-xs font-mono text-[#C0392B] hover:text-white px-3 py-1.5 rounded-sm border border-[#C0392B]/30 bg-[#C0392B]/8 hover:bg-[#C0392B] flex items-center gap-1.5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Remove</span>

@@ -314,6 +314,74 @@ loansRouter.post('/:loanId/installments/:installmentId/unpay', async (req, res) 
   }
 })
 
+loansRouter.delete('/:id', async (req, res) => {
+  try {
+    if (!req.session.user) {
+      res.status(401).json({ error: 'Not authenticated.' })
+      return
+    }
+
+    const loanId = Number(req.params.id)
+
+    if (!Number.isInteger(loanId) || loanId <= 0) {
+      res.status(400).json({ error: 'Invalid loan ID.' })
+      return
+    }
+
+    const result = await pool.query(
+      `DELETE FROM loans WHERE id = $1 AND user_id = $2 RETURNING id`,
+      [loanId, req.session.user.id],
+    )
+
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: 'Loan not found.' })
+      return
+    }
+
+    res.json({ message: 'Loan deleted successfully.' })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ error: 'Internal server error.' })
+  }
+})
+
+loansRouter.delete('/:loanId/installments/:installmentId', async (req, res) => {
+  try {
+    if (!req.session.user) {
+      res.status(401).json({ error: 'Not authenticated.' })
+      return
+    }
+
+    const loanId = Number(req.params.loanId)
+    const installmentId = Number(req.params.installmentId)
+
+    if (!Number.isInteger(loanId) || loanId <= 0 ||
+        !Number.isInteger(installmentId) || installmentId <= 0) {
+      res.status(400).json({ error: 'Invalid loan or installment ID.' })
+      return
+    }
+
+    const result = await pool.query(
+      `DELETE FROM loan_installments
+       WHERE id = $1
+         AND loan_id = $2
+         AND loan_id IN (SELECT id FROM loans WHERE user_id = $3)
+       RETURNING id`,
+      [installmentId, loanId, req.session.user.id],
+    )
+
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: 'Installment not found.' })
+      return
+    }
+
+    res.json({ message: 'Installment deleted successfully.' })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ error: 'Internal server error.' })
+  }
+})
+
 loansRouter.put('/:id', async (req, res) => {
   try {
     if (!req.session.user) {

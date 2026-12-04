@@ -118,3 +118,23 @@ export async function unpayBillOccurrence(billId: number, occurrenceId: number) 
   if (!response.ok) throw new Error(result.error || 'Failed to unpay bill.')
   return result
 }
+
+export async function deleteBillOccurrence(billId: number, occurrenceId: number) {
+  const response = await fetch(`${API_URL}/bills/${billId}/occurrences/${occurrenceId}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  })
+  const result = await response.json()
+  if (!response.ok) throw new Error(result.error || 'Failed to delete occurrence.')
+  return result
+}
+
+export async function deleteBill(billId: number) {
+  const response = await fetch(`${API_URL}/bills/${billId}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  })
+  const result = await response.json()
+  if (!response.ok) throw new Error(result.error || 'Failed to delete bill.')
+  return result
+}

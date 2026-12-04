@@ -91,8 +91,27 @@ export async function unpayLoanInstallment(loanId: number, installmentId: number
   return result
 }
 
-export async function updateLoan(loanId: number, data: LoanData) {
+export async function deleteLoanInstallment(loanId: number, installmentId: number) {
+  const response = await fetch(`${API_URL}/loans/${loanId}/installments/${installmentId}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  })
+  const result = await response.json()
+  if (!response.ok) throw new Error(result.error || 'Failed to delete installment.')
+  return result
+}
+
+export async function deleteLoan(loanId: number) {
   const response = await fetch(`${API_URL}/loans/${loanId}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  })
+  const result = await response.json()
+  if (!response.ok) throw new Error(result.error || 'Failed to delete loan.')
+  return result
+}
+
+export async function updateLoan(loanId: number, data: LoanData) {  const response = await fetch(`${API_URL}/loans/${loanId}`, {
     method: 'PUT',
     credentials: 'include',
     headers: {

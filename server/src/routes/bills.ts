@@ -17,6 +17,7 @@ billsRouter.get('/', async (req, res) => {
         b.id,
         b.name,
         COALESCE(bo.amount_due, b.amount) AS amount,
+        bo.amount_due AS "occurrenceAmount",
         b.classification,
         b.recurrence,
         b.notes,

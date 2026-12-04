@@ -4,7 +4,7 @@ import {
   Calendar, Layers, FileText, TrendingDown, ShieldCheck, Hash 
 } from "lucide-react"
 
-import { formatMoney, formatCategory, formatLongDate, getRecordStatus } from '../lib/format'
+import { formatMoney, formatCategory, formatLongDate, getRecordStatus, formatAmount } from '../lib/format'
 import { payBillOccurrence, unpayBillOccurrence, deleteBillOccurrence, deleteBill } from '../services/bills'
 import {
   payLoanInstallment,
@@ -173,7 +173,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
                 Total Amount To Pay
               </span>
               <span className="font-mono text-3xl sm:text-4xl font-semibold tabular-numbers text-[#1E2D26]">
-                {formatMoney(Number(record?.amount || 0))}
+                {formatAmount(Number(record?.amount || 0), record?.classification, record?.occurrenceAmount)}
               </span>
             </div>
           </div>

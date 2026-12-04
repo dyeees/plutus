@@ -6,7 +6,7 @@ import Dropdown from '../components/Dropdown';
 
 import { getBills, cachedBills } from '../services/bills'
 import { getLoans, cachedLoans } from '../services/loans'
-import { formatMoney, formatDate, formatCategory, getRecordStatus } from '../lib/format'
+import { formatMoney, formatDate, formatCategory, getRecordStatus, formatAmount, isAmountUnset } from '../lib/format'
 
 type FinancesProps = {
   navigate: (screen: string, params?: { returnTo?: string; record?: any }) => void;
@@ -150,7 +150,7 @@ export default function Finances({ navigate }: FinancesProps) {
             <input
               ref={searchInputRef}
               type="text"
-              placeholder="Search payees, categories, notes... (Press '/' to focus)"
+              placeholder="Search payees, categories, notes..."
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="w-full bg-white border border-black/10 rounded-sm pl-9 pr-8 py-2 text-xs font-mono text-[#1E2D26] placeholder-[#7A9488] focus:outline-none focus:border-[#C8860A] transition-colors shadow-sm"
@@ -216,7 +216,9 @@ export default function Finances({ navigate }: FinancesProps) {
           <div className="font-mono text-xs text-[#4A6358] flex items-center gap-1.5">
             <span>Filtered Total:</span>
             <span className="text-[#1E2D26] font-semibold tabular-numbers">
-              {formatMoney(sortedRecords.reduce((total, record) => total + Number(record.amount), 0))}
+              {formatMoney(sortedRecords.reduce((total, record) => (
+                total + (isAmountUnset(record.classification, record.occurrenceAmount) ? 0 : Number(record.amount))
+              ), 0))}
             </span>
           </div>
         </div>
@@ -313,7 +315,7 @@ export default function Finances({ navigate }: FinancesProps) {
                   </td>
 
                   <td className="py-3.5 px-4 text-right font-mono font-semibold tabular-numbers text-sm text-[#1E2D26] whitespace-nowrap">
-                    {formatMoney(Number(record.amount))}
+                    {formatAmount(Number(record.amount), record.classification, record.occurrenceAmount)}
                     <div
                       className="text-[9px] font-mono uppercase tracking-wider mt-0.5"
                       style={{ color: record.displayStatus.color }}
@@ -334,7 +336,9 @@ export default function Finances({ navigate }: FinancesProps) {
                   Summary Total ({sortedRecords.length} records)
                 </td>
                 <td className="py-3 px-4 text-right font-mono font-semibold tabular-numbers text-sm text-[#1E2D26]">
-                  {formatMoney(sortedRecords.reduce((total, record) => total + Number(record.amount || 0), 0))}
+                  {formatMoney(sortedRecords.reduce((total, record) => (
+                    total + (isAmountUnset(record.classification, record.occurrenceAmount) ? 0 : Number(record.amount || 0))
+                  ), 0))}
                 </td>
                 <td></td>
               </tr>

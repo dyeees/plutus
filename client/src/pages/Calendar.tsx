@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, CalendarIcon, ArrowUpRight, Loader2 } from "
 import { getBills, payBillOccurrence, cachedBills } from '../services/bills'
 import { getLoans, payLoanInstallment, cachedLoans } from '../services/loans'
 
-import { formatMoney, formatCategory, getRecordStatus } from '../lib/format'
+import { formatMoney, formatCategory, getRecordStatus, formatAmount } from '../lib/format'
 
 type CalendarProps = {
   navigate: (screen: string, params?: { returnTo?: string; record?: any }) => void
@@ -326,7 +326,7 @@ export default function Calendar({ navigate }: CalendarProps) {
                         </div>
                         <div className="text-right">
                           <span className="font-mono text-sm font-semibold tabular-numbers text-[#1E2D26] block">
-                            {formatMoney(bill.amount)}
+                            {formatAmount(bill.amount, bill.classification, bill.occurrenceAmount)}
                           </span>
                           <span
                             className={`block mt-2.5 font-mono text-[10px] uppercase tracking-wider ${

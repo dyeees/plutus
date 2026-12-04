@@ -3,7 +3,7 @@ import { Receipt, Plus, Check, ShieldCheck, ArrowUpRight } from "lucide-react";
 
 import { getBills, payBillOccurrence, cachedBills } from '../services/bills'
 import { getLoans, payLoanInstallment, cachedLoans } from '../services/loans'
-import { formatMoney, formatLongDate, formatCategory, getRecordStatus } from '../lib/format'
+import { formatMoney, formatLongDate, formatCategory, getRecordStatus, formatAmount, isAmountUnset } from '../lib/format'
 
 type DashboardProps = {
   navigate: (screen: string, params?: { returnTo?: string; record?: any }) => void;
@@ -46,11 +46,15 @@ export default function Dashboard({ navigate }: DashboardProps) {
       amount: Number(b.amount || 0),
       isPaid: b.status === 'paid',
       dueDate: b.dueDate,
+      classification: b.classification,
+      occurrenceAmount: b.occurrenceAmount,
     })),
     ...loans.map(l => ({
       amount: Number(l.amountDue || (l.totalRepayment / (l.installmentCount || 1)) || 0),
       isPaid: l.status === 'paid',
       dueDate: l.dueDate || l.firstDueDate,
+      classification: 'Loans',
+      occurrenceAmount: l.amountDue,
     })),
   ]
 
@@ -112,6 +116,7 @@ export default function Dashboard({ navigate }: DashboardProps) {
       category: bill.classification || 'Utilities',
       dueDate: bill.dueDate,
       amount: Number(bill.amount || 0),
+      occurrenceAmount: bill.occurrenceAmount,
       isPaid: bill.status === 'paid',
     })),
     ...uniqueLoans.map(loan => ({
@@ -122,6 +127,7 @@ export default function Dashboard({ navigate }: DashboardProps) {
       category: 'Loans',
       dueDate: loan.dueDate || loan.firstDueDate,
       amount: Number(loan.amountDue || 0),
+      occurrenceAmount: loan.amountDue,
       isPaid: loan.status === 'paid',
     })),
   ]
@@ -139,11 +145,14 @@ export default function Dashboard({ navigate }: DashboardProps) {
     return due.getFullYear() === now.getFullYear() && due.getMonth() === now.getMonth()
   })
 
-  const totalCommitted = cycleRecords.reduce((sum, r) => sum + r.amount, 0)
+  const cycleAmount = (record: { amount: number; classification?: string; occurrenceAmount?: number | null }) =>
+    isAmountUnset(record.classification, record.occurrenceAmount) ? 0 : record.amount
+
+  const totalCommitted = cycleRecords.reduce((sum, r) => sum + cycleAmount(r), 0)
   const settledRecords = cycleRecords.filter(r => r.isPaid)
   const pendingRecords = cycleRecords.filter(r => !r.isPaid)
-  const settledAmount = settledRecords.reduce((sum, r) => sum + r.amount, 0)
-  const outstandingAmount = pendingRecords.reduce((sum, r) => sum + r.amount, 0)
+  const settledAmount = settledRecords.reduce((sum, r) => sum + cycleAmount(r), 0)
+  const outstandingAmount = pendingRecords.reduce((sum, r) => sum + cycleAmount(r), 0)
   const percentSettled = totalCommitted > 0 ? Math.round((settledAmount / totalCommitted) * 100) : 0
 
   const allUnpaid = [
@@ -314,7 +323,7 @@ export default function Dashboard({ navigate }: DashboardProps) {
                       Amount Due
                     </span>
                     <span className="font-mono text-2xl sm:text-3xl font-semibold tabular-numbers text-[#1E2D26]">
-                      {formatMoney(nextBill.amount)}
+                      {formatAmount(nextBill.amount, nextBill.category, nextBill.occurrenceAmount)}
                     </span>
                   </div>
 
@@ -398,7 +407,7 @@ export default function Dashboard({ navigate }: DashboardProps) {
                 <div className="text-right shrink-0 flex items-center gap-4">
                   <div>
                     <div className="font-mono text-sm sm:text-base font-semibold tabular-numbers text-[#1E2D26]">
-                      {formatMoney(item.amount)}
+                      {formatAmount(item.amount, item.category, item.occurrenceAmount)}
                     </div>
                     <span
                       className="font-mono text-[10px] uppercase tracking-wider inline-block"

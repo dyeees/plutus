@@ -49,6 +49,26 @@ export const formatCategory = {
   Loans: { label: 'Loans', color: '#0F766E', bg: 'rgba(15, 118, 110, 0.10)', border: 'rgba(15, 118, 110, 0.25)' },
 }
 
+export function isAmountUnset(
+  classification?: string | null,
+  occurrenceAmount?: number | null,
+): boolean {
+  return (
+    (classification || '').toLowerCase() === 'utilities' &&
+    (occurrenceAmount === null || occurrenceAmount === undefined)
+  )
+}
+
+export function formatAmount(
+  amount: number,
+  classification?: string | null,
+  occurrenceAmount?: number | null,
+): string {
+  if (isAmountUnset(classification, occurrenceAmount)) return 'Not set'
+
+  return formatMoney(amount)
+}
+
 export type RecordStatus = {
   label: 'Upcoming' | 'Pending' | 'Overdue' | 'Settled'
   color: string

@@ -331,6 +331,7 @@ export default function Dashboard({ navigate }: DashboardProps) {
       )}
 
       {/* Snapshot */}
+      {!isLoading && !error && hasRecords && (
       <div className="border border-black/10 bg-[#EFECE4] rounded-sm divide-y divide-black/8">
         <div className="p-4 sm:p-5 flex items-center justify-between">
           <div>
@@ -400,6 +401,7 @@ export default function Dashboard({ navigate }: DashboardProps) {
           })}
         </div>
       </div>
+      )}
     </div>
   );
 }

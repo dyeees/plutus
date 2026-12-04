@@ -10,7 +10,6 @@ import {
   payLoanInstallment,
   unpayLoanInstallment,
   getLoanInstallments,
-  deleteLoanInstallment,
   deleteLoan,
 } from '../services/loans'
 
@@ -75,7 +74,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
 
   async function handleRemove() {
     const isLoan = record?.type === 'loan'
-    const label = isLoan ? 'installment' : 'occurrence'
+    const label = isLoan ? 'loan' : 'occurrence'
 
     if (!window.confirm(`Delete this ${label}? This cannot be undone.`)) return
 
@@ -83,11 +82,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
       setIsUpdating(true)
 
       if (isLoan) {
-        if (record.installmentId) {
-          await deleteLoanInstallment(record.id, record.installmentId)
-        } else {
-          await deleteLoan(record.id)
-        }
+        await deleteLoan(record.id)
       } else if (record.occurrenceId) {
         await deleteBillOccurrence(record.id, record.occurrenceId)
       } else {

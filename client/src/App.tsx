@@ -209,7 +209,11 @@ function App() {
           {currentScreen === 'calendar' && <Calendar navigate={navigate} />}
 
           {currentScreen === 'record-detail' && (
-            <RecordDetail record={screenParams.record} navigate={navigate} />
+            <RecordDetail
+              record={screenParams.record}
+              navigate={navigate}
+              returnTo={screenParams.returnTo}
+            />
           )}
 
           {currentScreen === 'settings' && (

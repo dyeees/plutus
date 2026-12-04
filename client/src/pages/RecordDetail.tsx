@@ -8,7 +8,7 @@ import { formatMoney, formatCategory, formatLongDate, getRecordStatus } from '..
 import { payBillOccurrence, unpayBillOccurrence } from '../services/bills'
 import { payLoanInstallment, unpayLoanInstallment, getLoanInstallments } from '../services/loans'
 
-export default function RecordDetail({ record, navigate }: any) {
+export default function RecordDetail({ record, navigate, returnTo }: any) {
   const categoryKey = (record?.classification || 'Housing') as keyof typeof formatCategory
   const catConfig = formatCategory[categoryKey] ?? formatCategory.Housing
   
@@ -68,15 +68,24 @@ export default function RecordDetail({ record, navigate }: any) {
   }
 
   if (!record) return null
+
+  const backTarget = returnTo === 'dashboard' ? 'dashboard' : returnTo === 'calendar' ? 'calendar' : 'finances'
+  const backLabel =
+    backTarget === 'dashboard'
+      ? 'Return to Dashboard'
+      : backTarget === 'calendar'
+        ? 'Return to Calendar'
+        : 'Return to Finances'
+
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center justify-between border-b border-black/10 pb-3">
         <button
-          onClick={() => navigate('finances')}
+          onClick={() => navigate(backTarget)}
           className="text-xs font-mono text-[#4A6358] hover:text-[#1E2D26] flex items-center gap-1.5 transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Return to Finances</span>
+          <span>{backLabel}</span>
         </button>
 
         <div className="flex items-center gap-2">

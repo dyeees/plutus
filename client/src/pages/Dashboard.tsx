@@ -356,7 +356,7 @@ export default function Dashboard({ navigate }: DashboardProps) {
               <div
                 key={item.key}
                 className="p-3.5 sm:px-5 flex items-center justify-between gap-3 hover:bg-[#E8E4DA] transition-colors group cursor-pointer"
-                onClick={() => navigate('record-detail', { record: item.record })}
+                onClick={() => navigate('record-detail', { record: item.record, returnTo: 'dashboard' })}
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className="min-w-0">

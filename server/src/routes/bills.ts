@@ -244,13 +244,25 @@ billsRouter.delete('/:billId/occurrences/:occurrenceId', async (req, res) => {
        WHERE id = $1
          AND bill_id = $2
          AND bill_id IN (SELECT id FROM bills WHERE user_id = $3)
-       RETURNING id`,
+       RETURNING bill_id`,
       [occurrenceId, billId, req.session.user.id],
     )
 
     if (result.rows.length === 0) {
       res.status(404).json({ error: 'Occurrence not found.' })
       return
+    }
+
+    const remaining = await pool.query(
+      `SELECT COUNT(*)::int AS count FROM bill_occurrences WHERE bill_id = $1`,
+      [billId],
+    )
+
+    if (remaining.rows[0].count === 0) {
+      await pool.query(
+        `DELETE FROM bills WHERE id = $1 AND user_id = $2`,
+        [billId, req.session.user.id],
+      )
     }
 
     res.json({ message: 'Occurrence deleted successfully.' })

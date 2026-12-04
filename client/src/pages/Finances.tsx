@@ -86,22 +86,32 @@ export default function Finances({ navigate }: FinancesProps) {
     }),
   ]
   
-  const filteredRecords = records.filter(record => {
-    if (statusFilter === 'unpaid' && record.isPaid) return false
-    if (statusFilter === 'paid' && !record.isPaid) return false
+  const categoryRecords = records.filter(record => {
     if (categoryFilter === 'all') return true
     if (categoryFilter === 'Loans') return record.type === 'loan'
     return record.type === 'bill' &&
       record.classification === categoryFilter
   })
 
-  const searchedRecords = filteredRecords.filter(record =>
+  const searchedRecords = categoryRecords.filter(record =>
     record.name.toLowerCase().includes(search.toLowerCase()) ||
     (record.notes || '').toLowerCase().includes(search.toLowerCase()) ||
     (record.classification || 'Loans').toLowerCase().includes(search.toLowerCase())
   )
 
-  const sortedRecords = [...searchedRecords].sort((a, b) => {
+  const filterCounts = {
+    all: searchedRecords.length,
+    unpaid: searchedRecords.filter(record => !record.isPaid).length,
+    paid: searchedRecords.filter(record => record.isPaid).length,
+  }
+
+  const statusRecords = searchedRecords.filter(record => {
+    if (statusFilter === 'unpaid' && record.isPaid) return false
+    if (statusFilter === 'paid' && !record.isPaid) return false
+    return true
+  })
+
+  const sortedRecords = [...statusRecords].sort((a, b) => {
     if (sortBy === 'due_unsettled_first' && a.isPaid !== b.isPaid) {
       return a.isPaid ? 1 : -1
     }
@@ -115,12 +125,6 @@ export default function Finances({ navigate }: FinancesProps) {
     if (sortBy === 'name_asc') return a.name.localeCompare(b.name)
     return 0
   })
-
-  const filterCounts = {
-    all: searchedRecords.length,
-    unpaid: searchedRecords.filter(record => !record.isPaid).length,
-    paid: searchedRecords.filter(record => record.isPaid).length,
-  }
 
   return (
     <div className="space-y-6">

@@ -83,9 +83,9 @@ function Sidebar({ activeTab, navigate, }: SidebarProps) {
         </nav>
 
         {/* Sidebar Footer */}
-        <div className="pt-4 border-t border-white/15 space-y-3 px-1">
+        {/*<div className="pt-4 border-t border-white/15 space-y-3 px-1">
           
-        </div>       
+        </div>   */}    
       </div>
     </aside>
   )

@@ -16,6 +16,7 @@ const CATEGORY_OPTIONS = ['All Categories', ...CLASSIFICATIONS, 'Loans']
 const SORT_OPTIONS = [
   { value: 'due_asc', label: 'Due Date (Earliest)' },
   { value: 'due_desc', label: 'Due Date (Latest)' },
+  { value: 'due_unsettled_first', label: 'Unsettled First' },
   { value: 'amount_desc', label: 'Amount (Highest)' },
   { value: 'amount_asc', label: 'Amount (Lowest)' },
   { value: 'name_asc', label: 'Payee Name (A-Z)' },
@@ -25,7 +26,7 @@ const SORT_LABELS = SORT_OPTIONS.map(o => o.label)
 export default function Finances({ navigate }: FinancesProps) {
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
-  const [sortBy, setSortBy] = useState('due_asc')
+  const [sortBy, setSortBy] = useState('due_unsettled_first')
   const [statusFilter, setStatusFilter] = useState('all')
   const searchInputRef = useRef<HTMLInputElement>(null)
   
@@ -101,7 +102,13 @@ export default function Finances({ navigate }: FinancesProps) {
   )
 
   const sortedRecords = [...searchedRecords].sort((a, b) => {
-    if (sortBy === 'due_asc') return String(a.dueDate || '').localeCompare(String(b.dueDate || ''))
+    if (sortBy === 'due_unsettled_first' && a.isPaid !== b.isPaid) {
+      return a.isPaid ? 1 : -1
+    }
+
+    if (sortBy === 'due_asc' || sortBy === 'due_unsettled_first') {
+      return String(a.dueDate || '').localeCompare(String(b.dueDate || ''))
+    }
     if (sortBy === 'due_desc') return String(b.dueDate || '').localeCompare(String(a.dueDate || ''))
     if (sortBy === 'amount_desc') return b.amount - a.amount
     if (sortBy === 'amount_asc') return a.amount - b.amount

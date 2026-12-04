@@ -6,7 +6,7 @@ import Dropdown from '../components/Dropdown';
 
 import { getBills, cachedBills } from '../services/bills'
 import { getLoans, cachedLoans } from '../services/loans'
-import { formatMoney, formatDate, formatCategory } from '../lib/format'
+import { formatMoney, formatDate, formatCategory, getRecordStatus } from '../lib/format'
 
 type FinancesProps = {
   navigate: (screen: string, params?: { returnTo?: string; record?: any }) => void;
@@ -65,6 +65,7 @@ export default function Finances({ navigate }: FinancesProps) {
         type: 'bill',
         isPaid,
         isOverdue,
+        displayStatus: getRecordStatus(bill.dueDate, isPaid),
       }
     }),
     ...loans.map(loan => {
@@ -79,6 +80,7 @@ export default function Finances({ navigate }: FinancesProps) {
         classification: 'Loans',
         isPaid,
         isOverdue,
+        displayStatus: getRecordStatus(loan.dueDate, isPaid),
       }
     }),
   ]
@@ -179,8 +181,8 @@ export default function Finances({ navigate }: FinancesProps) {
 
             {[
               { id: 'all', label: 'All (0)' },
-              { id: 'unpaid', label: 'Pending (0)' },
-              { id: 'paid', label: 'Settled (0)' },
+              { id: 'unpaid', label: 'Unpaid (0)' },
+              { id: 'paid', label: 'Paid (0)' },
             ].map(tab => (
               <button
                 key={tab.id}
@@ -248,8 +250,8 @@ export default function Finances({ navigate }: FinancesProps) {
                 >
                   <td className="py-3.5 px-4 text-center" onClick={e => e.stopPropagation()}>
                     <div
-                      title={record.status === 'paid' ? 'Settled' : 'Pending'}
-                      aria-label={record.status === 'paid' ? 'Settled' : 'Pending'}
+                      title={record.displayStatus.label}
+                      aria-label={record.displayStatus.label}
                       className={`w-4 h-4 mx-auto rounded-xs border flex items-center justify-center ${
                         record.status === 'paid'
                           ? 'bg-[#2E7D52] border-[#2E7D52] text-white'
@@ -298,17 +300,10 @@ export default function Finances({ navigate }: FinancesProps) {
                   <td className="py-3.5 px-4 text-right font-mono font-semibold tabular-numbers text-sm text-[#1E2D26] whitespace-nowrap">
                     {formatMoney(Number(record.amount))}
                     <div
-                      className={`text-[9px] font-mono uppercase tracking-wider mt-0.5 ${
-                        record.isPaid ? 'text-[#2E7D52]' :
-                        record.isOverdue ? 'text-[#C0392B]' :
-                        record.status === 'upcoming' ? 'text-[#0284C7]' :
-                        'text-[#C8860A]'
-                      }`}
+                      className="text-[9px] font-mono uppercase tracking-wider mt-0.5"
+                      style={{ color: record.displayStatus.color }}
                     >
-                      {record.isPaid ? 'Settled' :
-                      record.isOverdue ? 'Overdue' :
-                      record.status === 'upcoming' ? 'Upcoming' :
-                      'Pending'}
+                      {record.displayStatus.label}
                     </div>
                   </td>
 

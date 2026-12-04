@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, CalendarIcon, ArrowUpRight, Loader2 } from "
 import { getBills, payBillOccurrence, cachedBills } from '../services/bills'
 import { getLoans, payLoanInstallment, cachedLoans } from '../services/loans'
 
-import { formatMoney, formatCategory } from '../lib/format'
+import { formatMoney, formatCategory, getRecordStatus } from '../lib/format'
 
 type CalendarProps = {
   navigate: (screen: string, params?: { returnTo?: string; record?: any }) => void
@@ -70,7 +70,7 @@ export default function Calendar({ navigate }: CalendarProps) {
     ...bills.map(bill => {
       const isPaid = bill.status === 'paid'
       const isOverdue = !isPaid && bill.dueDate && new Date(bill.dueDate).getTime() < today
-      return { ...bill, type: 'bill', isPaid, isOverdue }
+      return { ...bill, type: 'bill', isPaid, isOverdue, displayStatus: getRecordStatus(bill.dueDate, isPaid) }
     }),
     ...loans.map(loan => {
       const dueDate = loan.dueDate || loan.firstDueDate
@@ -84,6 +84,7 @@ export default function Calendar({ navigate }: CalendarProps) {
         classification: 'Loans',
         isPaid,
         isOverdue,
+        displayStatus: getRecordStatus(dueDate, isPaid),
       }
     }),
   ], [bills, loans, today])
@@ -188,9 +189,9 @@ export default function Calendar({ navigate }: CalendarProps) {
               const dayBills = billsByDay[dayNum] || []
               const isSelected = selectedDay === dayNum
               const hasBills = dayBills.length > 0
-              const hasOverdue = dayBills.some(b => b.isOverdue)
-              const hasPending = dayBills.some(b => !b.isPaid && !b.isOverdue && b.status !== 'upcoming')
-              const hasUpcoming = dayBills.some(b => !b.isPaid && !b.isOverdue && b.status === 'upcoming')
+              const hasOverdue = dayBills.some(b => b.displayStatus.label === 'Overdue')
+              const hasPending = dayBills.some(b => b.displayStatus.label === 'Pending')
+              const hasUpcoming = dayBills.some(b => b.displayStatus.label === 'Upcoming')
               const daySum = dayBills.reduce((acc, b) => acc + Number(b.amount || 0), 0)
 
               return (
@@ -230,7 +231,7 @@ export default function Calendar({ navigate }: CalendarProps) {
                           hasOverdue ? 'Overdue' :
                           hasPending ? 'Pending' :
                           hasUpcoming ? 'Upcoming' :
-                          'Settled'
+                          'Paid'
                         }
                       />
                     )}
@@ -329,19 +330,19 @@ export default function Calendar({ navigate }: CalendarProps) {
                           </span>
                           <span
                             className={`block mt-2.5 font-mono text-[10px] uppercase tracking-wider ${
-                              isReverting ? 'text-[#C8860A] animate-pulse' :
-                              isSettling ? 'text-[#2E7D52] animate-pulse' :
-                              bill.isPaid ? 'text-[#2E7D52]' :
-                              bill.isOverdue ? 'text-[#C0392B]' :
-                              bill.status === 'upcoming' ? 'text-[#0284C7]' :
-                              'text-[#C8860A]'
+                              isReverting || isSettling ? 'animate-pulse' : ''
                             }`}
+                            style={{
+                              color:
+                                isReverting
+                                  ? '#C8860A'
+                                  : isSettling
+                                    ? '#2E7D52'
+                                    : bill.displayStatus.color,
+                            }}
                           >
                             {isSettling ? (bill.isPaid ? 'Reverting' : 'Settling') :
-                            bill.isPaid ? 'Settled' :
-                            bill.isOverdue ? 'Overdue' :
-                            bill.status === 'upcoming' ? 'Upcoming' :
-                            'Pending'}
+                            bill.displayStatus.label}
                           </span>
                         </div>
                       </div>

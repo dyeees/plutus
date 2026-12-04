@@ -3,7 +3,7 @@ import { Receipt, Plus, Check, ShieldCheck, ArrowUpRight } from "lucide-react";
 
 import { getBills, payBillOccurrence, cachedBills } from '../services/bills'
 import { getLoans, payLoanInstallment, cachedLoans } from '../services/loans'
-import { formatMoney, formatLongDate, formatCategory } from '../lib/format'
+import { formatMoney, formatLongDate, formatCategory, getRecordStatus } from '../lib/format'
 
 type DashboardProps = {
   navigate: (screen: string, params?: { returnTo?: string; record?: any }) => void;
@@ -351,10 +351,7 @@ export default function Dashboard({ navigate }: DashboardProps) {
             const catConfig =
               formatCategory[item.category as keyof typeof formatCategory] ??
               formatCategory.Utilities
-            const isOverdue =
-              !item.isPaid &&
-              Boolean(item.dueDate) &&
-              new Date(item.dueDate) < new Date(new Date().setHours(0, 0, 0, 0))
+            const status = getRecordStatus(item.dueDate, item.isPaid)
             return (
               <div
                 key={item.key}
@@ -390,15 +387,10 @@ export default function Dashboard({ navigate }: DashboardProps) {
                       {formatMoney(item.amount)}
                     </div>
                     <span
-                      className={`font-mono text-[10px] uppercase tracking-wider inline-block ${
-                        isOverdue
-                          ? 'text-[#C0392B]'
-                          : item.isPaid
-                            ? 'text-[#2E7D52]'
-                            : 'text-[#C8860A]'
-                      }`}
+                      className="font-mono text-[10px] uppercase tracking-wider inline-block"
+                      style={{ color: status.color }}
                     >
-                      {isOverdue ? 'Overdue' : item.isPaid ? 'Settled' : 'Pending'}
+                      {status.label}
                     </span>
                   </div>
                   <ArrowUpRight className="w-4 h-4 text-[#7A9488] group-hover:text-[#1E2D26] transition-colors hidden sm:block" />

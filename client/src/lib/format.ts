@@ -48,3 +48,26 @@ export const formatCategory = {
   Subscriptions: { label: 'Subscriptions', color: '#7C3AED', bg: 'rgba(124, 58, 237, 0.10)', border: 'rgba(124, 58, 237, 0.25)' },
   Loans: { label: 'Loans', color: '#0F766E', bg: 'rgba(15, 118, 110, 0.10)', border: 'rgba(15, 118, 110, 0.25)' },
 }
+
+export type RecordStatus = {
+  label: 'Upcoming' | 'Pending' | 'Overdue' | 'Paid'
+  color: string
+}
+
+export function getRecordStatus(
+  dueDate: string | undefined | null,
+  isPaid: boolean,
+): RecordStatus {
+  if (isPaid) return { label: 'Paid', color: '#2E7D52' }
+
+  if (!dueDate) return { label: 'Upcoming', color: '#0284C7' }
+
+  const due = new Date(dueDate)
+  const today = new Date(new Date().setHours(0, 0, 0, 0))
+  const diffDays = Math.ceil((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+
+  if (diffDays < 0) return { label: 'Overdue', color: '#C0392B' }
+  if (diffDays <= 7) return { label: 'Pending', color: '#C8860A' }
+
+  return { label: 'Upcoming', color: '#0284C7' }
+}

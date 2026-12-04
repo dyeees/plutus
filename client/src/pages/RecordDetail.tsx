@@ -4,7 +4,7 @@ import {
   Calendar, Layers, FileText, TrendingDown, ShieldCheck, Hash 
 } from "lucide-react"
 
-import { formatMoney, formatCategory, formatLongDate } from '../lib/format'
+import { formatMoney, formatCategory, formatLongDate, getRecordStatus } from '../lib/format'
 import { payBillOccurrence, unpayBillOccurrence } from '../services/bills'
 import { payLoanInstallment, unpayLoanInstallment, getLoanInstallments } from '../services/loans'
 
@@ -15,7 +15,7 @@ export default function RecordDetail({ record, navigate }: any) {
   const [isPaid, setIsPaid] = useState(record?.status === 'paid' || Boolean(record?.isPaid))
   const [isUpdating, setIsUpdating] = useState(false)
   const [installments, setInstallments] = useState<any[] | null>(null)
-  const isOverdue = !isPaid && record?.dueDate && new Date(record.dueDate) < new Date(new Date().setHours(0, 0, 0, 0))
+  const status = getRecordStatus(record?.dueDate, isPaid)
 
   const loadInstallments = useCallback(async () => {
     if (record?.type !== 'loan' || !record?.id) return
@@ -141,16 +141,18 @@ export default function RecordDetail({ record, navigate }: any) {
           <div className="flex items-center gap-3">
             <div 
               className={`w-9 h-9 rounded-sm border flex items-center justify-center shrink-0 ${
-              isPaid 
+              status.label === 'Paid'
                 ? 'bg-[#2E7D52]/12 text-[#2E7D52] border-[#2E7D52]/30' 
-                : isOverdue
+                : status.label === 'Overdue'
                   ? 'bg-[#C0392B]/12 text-[#C0392B] border-[#C0392B]/30'  
-                  : 'bg-[#C8860A]/12 text-[#C8860A] border-[#C8860A]/30'
+                  : status.label === 'Upcoming'
+                    ? 'bg-[#0284C7]/12 text-[#0284C7] border-[#0284C7]/30'
+                    : 'bg-[#C8860A]/12 text-[#C8860A] border-[#C8860A]/30'
               }`}
             >
-              {isPaid ? (
+              {status.label === 'Paid' ? (
                 <Check className="w-5 h-5 stroke-[2.5]" />
-              ) : isOverdue ? (
+              ) : status.label === 'Overdue' ? (
                 <AlertCircle className="w-5 h-5 stroke-2" />
               ) : (
                 <Clock className="w-5 h-5 stroke-2" />
@@ -159,14 +161,16 @@ export default function RecordDetail({ record, navigate }: any) {
 
             <div>
               <div className="font-serif text-base text-[#1E2D26]">
-                {isPaid ? 'Settled & Cleared' : isOverdue ? 'Overdue Payment' : 'Outstanding Amount'}
+                {status.label}
               </div>
               <p className="font-mono text-xs text-[#4A6358]">
-                {isPaid
+                {status.label === 'Paid'
                   ? `Marked paid on ${formatLongDate(record?.paidAt || record?.dueDate)}`
-                  : isOverdue
+                  : status.label === 'Overdue'
                     ? `Not paid since ${formatLongDate(record?.dueDate)}`
-                    : `Payment scheduled for ${formatLongDate(record?.dueDate)}`
+                    : status.label === 'Upcoming'
+                      ? `Payment scheduled for ${formatLongDate(record?.dueDate)}`
+                      : `Due ${formatLongDate(record?.dueDate)}`
                 }
               </p>
             </div>

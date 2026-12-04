@@ -86,6 +86,8 @@ export default function Finances({ navigate }: FinancesProps) {
   ]
   
   const filteredRecords = records.filter(record => {
+    if (statusFilter === 'unpaid' && record.isPaid) return false
+    if (statusFilter === 'paid' && !record.isPaid) return false
     if (categoryFilter === 'all') return true
     if (categoryFilter === 'Loans') return record.type === 'loan'
     return record.type === 'bill' &&

@@ -23,6 +23,9 @@ const PAYMENT_METHODS = [
   'Other',
 ]
 
+const fieldClass =
+  'w-full bg-white border border-black/12 rounded-sm px-3.5 py-2.5 text-sm text-[#1E2D26] placeholder-[#7A9488] transition-colors shadow-sm focus:outline-none focus:border-[#C8860A] focus:ring-2 focus:ring-[#C8860A]/20'
+
 const labelClass = 'block text-[10px] font-mono uppercase tracking-wider leading-none text-[#7A9488]'
 
 export default function ProofDialog ({
@@ -33,7 +36,8 @@ export default function ProofDialog ({
 }: ProofDialogProps) {
   if (!open) return null
 
-  const [method, setMethod] = useState('Bank transfer')
+  const [method, setMethod] = useState('Not recorded')
+  const [reference, setReference] = useState('')
 
   return (
     <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/40 p-4 overflow-y-auto">
@@ -69,7 +73,19 @@ export default function ProofDialog ({
                 value={method}
                 options={PAYMENT_METHODS}
                 onChange={setMethod}
-                buttonClassName="font-mono text-xs"
+                buttonClassName="font-mono text-xs focus:ring-2 focus:ring-[#C8860A]/20"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className={labelClass} htmlFor="proof-reference">Reference number</label>
+              <input
+                id="proof-reference"
+                type="text"
+                value={reference}
+                onChange={e => setReference(e.target.value)}
+                placeholder="Transaction ID"
+                className={`${fieldClass} font-mono text-xs`}
               />
             </div>
           </div>

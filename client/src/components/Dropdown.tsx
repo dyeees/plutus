@@ -8,6 +8,7 @@ type DropdownProps<T extends string> = {
   onChange: (value: T) => void
   disabled?: boolean
   className?: string
+  buttonClassName?: string
 }
 
 function Dropdown<T extends string>({
@@ -17,6 +18,7 @@ function Dropdown<T extends string>({
   onChange,
   disabled = false,
   className = '',
+  buttonClassName = 'font-mono text-[12px] sm:text-[13px]',
 }: DropdownProps<T>) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
@@ -107,7 +109,7 @@ function Dropdown<T extends string>({
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onKeyDown}
-        className="flex w-full items-center justify-between gap-3 rounded-sm border border-black/12 bg-white px-3.5 py-2.5 text-left font-mono text-[12px] sm:text-[13px] text-[#1E2D26] shadow-sm focus:border-[#C8860A] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        className={`flex w-full items-center justify-between gap-3 rounded-sm border border-black/12 bg-white px-3.5 py-2.5 text-left text-[#1E2D26] shadow-sm focus:border-[#C8860A] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${buttonClassName}`}
       >
         <span>{value}</span>
         <ChevronDown

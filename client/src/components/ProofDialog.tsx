@@ -1,4 +1,7 @@
+import { useState } from 'react'
 import { X, ShieldCheck } from 'lucide-react'
+
+import Dropdown from './Dropdown'
 
 type ProofDialogProps = {
   open: boolean
@@ -8,44 +11,67 @@ type ProofDialogProps = {
   isSubmitting?: boolean
 }
 
+const PAYMENT_METHODS = [
+  'Not recorded',
+  'Bank transfer',
+  'Credit card',
+  'Debit card',
+  'Cash',
+  'Check',
+  'E-wallet',
+  'Auto-debit',
+  'Other',
+]
+
+const labelClass = 'block text-[10px] font-mono uppercase tracking-wider leading-none text-[#7A9488]'
+
 export default function ProofDialog ({
   open,
-  recordName,
   onClose,
   onConfirm,
   isSubmitting = false,
 }: ProofDialogProps) {
   if (!open) return null
 
+  const [method, setMethod] = useState('Bank transfer')
+
   return (
     <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/40 p-4 overflow-y-auto">
-      <div className="w-full max-w-md bg-[#EFECE4] border border-black/10 rounded-sm shadow-xl my-auto">
-        <div className="flex items-start justify-between gap-4 p-5 border-b border-black/8">
-          <div className="space-y-1">
-            <span className="font-mono text-[10px] tracking-[0.2em] uppercase text-[#C8860A] flex items-center gap-1.5">
+      <div className="w-full max-w-lg my-8 bg-[#EFECE4] border border-black/15 rounded-sm shadow-xl divide-y divide-black/10">
+        <div className="p-4 sm:p-5 flex items-start justify-between gap-3">
+          <div>
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#C8860A] flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5" />
-              Payment Proof
+              Payment Evidence
             </span>
-            <h2 className="font-serif text-xl text-[#1E2D26]">
-              Settle {recordName || 'this record'}
-            </h2>
+            <h3 className="font-serif text-lg text-[#1E2D26] mt-1">Proof of Payment</h3>
+            <p className="font-mono text-[11px] text-[#4A6358] mt-0.5">
+              12-07-2026 · Marked Paid
+            </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-[#4A6358] hover:text-[#1E2D26] hover:bg-black/5 rounded-sm transition-colors"
-            aria-label="Close payment proof dialog"
+            className="p-1.5 text-[#7A9488] hover:text-[#1E2D26] hover:bg-[#E8E4DA] rounded-sm transition-colors"
+            aria-label="Close proof dialog"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5">
-          <div className="border border-dashed border-black/15 bg-white/60 rounded-sm p-8 text-center">
-            <p className="font-mono text-xs text-[#7A9488]">
-              Payment proof form goes here.
-            </p>
+        <div className="p-4 sm:p-5 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className={labelClass} htmlFor="proof-method">Payment method</label>
+              <Dropdown
+                id="proof-method"
+                value={method}
+                options={PAYMENT_METHODS}
+                onChange={setMethod}
+                buttonClassName="font-mono text-xs"
+              />
+            </div>
           </div>
         </div>
 

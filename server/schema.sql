@@ -105,3 +105,46 @@ DROP TRIGGER IF EXISTS loan_installments_updated_at ON loan_installments;
 CREATE TRIGGER loan_installments_updated_at
 BEFORE UPDATE ON loan_installments
 FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+CREATE TABLE IF NOT EXISTS payment_history (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+
+  bill_occurrence_id INTEGER UNIQUE,
+  loan_installment_id INTEGER UNIQUE,
+
+  amount_paid DECIMAL(12,2) NOT NULL,
+  payment_date DATE NOT NULL,
+  payment_method VARCHAR(50) NOT NULL,
+  reference_number VARCHAR(150),
+  notes TEXT,
+
+  cloudinary_public_id VARCHAR(255),
+
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+  CONSTRAINT fk_payment_user
+    FOREIGN KEY (user_id) REFERENCES users(id)
+    ON DELETE CASCADE,
+
+  CONSTRAINT fk_payment_bill_occurrence
+    FOREIGN KEY (bill_occurrence_id)
+    REFERENCES bill_occurrences(id)
+    ON DELETE CASCADE,
+
+  CONSTRAINT fk_payment_loan_installment
+    FOREIGN KEY (loan_installment_id)
+    REFERENCES loan_installments(id)
+    ON DELETE CASCADE,
+
+  CONSTRAINT chk_payment_target
+    CHECK (
+      (bill_occurrence_id IS NOT NULL AND loan_installment_id IS NULL)
+      OR
+      (bill_occurrence_id IS NULL AND loan_installment_id IS NOT NULL)
+    ),
+
+  CONSTRAINT chk_payment_amount
+    CHECK (amount_paid > 0)
+);

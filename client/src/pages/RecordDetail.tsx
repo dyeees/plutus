@@ -5,6 +5,7 @@ import {
 } from "lucide-react"
 
 import { formatMoney, formatCategory, formatLongDate, getRecordStatus, formatAmount } from '../lib/format'
+import ProofDialog from '../components/ProofDialog'
 import { payBillOccurrence, unpayBillOccurrence, deleteBillOccurrence, deleteBill } from '../services/bills'
 import {
   payLoanInstallment,
@@ -19,6 +20,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
   
   const [isPaid, setIsPaid] = useState(record?.status === 'paid' || Boolean(record?.isPaid))
   const [isUpdating, setIsUpdating] = useState(false)
+  const [showProof, setShowProof] = useState(false)
   const [installments, setInstallments] = useState<any[] | null>(null)
   const status = getRecordStatus(record?.dueDate, isPaid)
 
@@ -70,6 +72,20 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
     } finally {
       setIsUpdating(false)
     }
+  }
+
+  function requestTogglePaid() {
+    if (isPaid) {
+      void togglePaid()
+      return
+    }
+
+    setShowProof(true)
+  }
+
+  async function confirmTogglePaid() {
+    await togglePaid()
+    setShowProof(false)
   }
 
   async function handleRemove() {
@@ -222,7 +238,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
           <button
             type="button"
             disabled={isUpdating}
-            onClick={togglePaid}
+            onClick={requestTogglePaid}
             className={`font-mono text-xs font-semibold px-4 py-2.5 rounded-sm border transition-all duration-150 flex items-center justify-center gap-1.5 shrink-0 ${
               isPaid
                 ? 'border-black/15 bg-white text-[#4A6358] hover:text-[#1E2D26] hover:border-black/25'
@@ -407,6 +423,14 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
           No historical settlements recorded yet. When marked as paid, transactions will appear here.
         </div>
       </div>
+
+      <ProofDialog
+        open={showProof}
+        recordName={record?.name}
+        onClose={() => setShowProof(false)}
+        onConfirm={confirmTogglePaid}
+        isSubmitting={isUpdating}
+      />
     </div>
   )
 }

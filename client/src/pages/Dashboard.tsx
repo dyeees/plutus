@@ -4,6 +4,7 @@ import { Receipt, Plus, Check, ShieldCheck, ArrowUpRight } from "lucide-react";
 import { getBills, payBillOccurrence, cachedBills } from '../services/bills'
 import { getLoans, payLoanInstallment, cachedLoans } from '../services/loans'
 import { formatMoney, formatLongDate, formatCategory, getRecordStatus, formatAmount, isAmountUnset } from '../lib/format'
+import ProofDialog from '../components/ProofDialog'
 
 type DashboardProps = {
   navigate: (screen: string, params?: { returnTo?: string; record?: any }) => void;
@@ -59,6 +60,7 @@ export default function Dashboard({ navigate }: DashboardProps) {
   ]
 
   const [isSettling, setIsSettling] = useState(false)
+  const [pendingSettle, setPendingSettle] = useState<any | null>(null)
 
   async function handleSettle(item: any) {
     try {
@@ -76,6 +78,13 @@ export default function Dashboard({ navigate }: DashboardProps) {
     } finally {
       setIsSettling(false)
     }
+  }
+
+  async function confirmSettle() {
+    if (!pendingSettle) return
+
+    await handleSettle(pendingSettle)
+    setPendingSettle(null)
   }
 
   const uniqueLoans = Array.from(
@@ -329,7 +338,7 @@ export default function Dashboard({ navigate }: DashboardProps) {
 
                   <button
                     disabled={isSettling}
-                    onClick={() => handleSettle(nextBill)}
+                    onClick={() => setPendingSettle(nextBill)}
                     className="bg-[#386D59] hover:bg-[#2F5C4A] active:bg-[#285041] disabled:opacity-50 text-white font-semibold text-xs tracking-wide px-4 py-2.5 rounded-sm flex items-center gap-1.5 shadow-sm transition-all duration-150 shrink-0"
                   >
                     <Check className="w-4 h-4 stroke-[2.5]" />
@@ -424,6 +433,13 @@ export default function Dashboard({ navigate }: DashboardProps) {
         </div>
       </div>
       )}
+      <ProofDialog
+        open={Boolean(pendingSettle)}
+        recordName={pendingSettle?.name}
+        onClose={() => setPendingSettle(null)}
+        onConfirm={confirmSettle}
+        isSubmitting={isSettling}
+      />
     </div>
   );
 }

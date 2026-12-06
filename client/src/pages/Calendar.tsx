@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { ChevronLeft, ChevronRight, CalendarIcon, ArrowUpRight, Loader2 } from "lucide-react"
 import { getBills, payBillOccurrence, cachedBills } from '../services/bills'
 import { getLoans, payLoanInstallment, cachedLoans } from '../services/loans'
+import ProofDialog from '../components/ProofDialog'
 
 import { formatMoney, formatCategory, getRecordStatus, formatAmount } from '../lib/format'
 
@@ -15,6 +16,7 @@ export default function Calendar({ navigate }: CalendarProps) {
   
   const [currentDate, setCurrentDate] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const [settlingId, setSettlingId] = useState<string | null>(null)
+  const [pendingBill, setPendingBill] = useState<any | null>(null)
   const [selectedDay, setSelectedDay] = useState<number | null>(new Date().getDate())
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth()
@@ -55,6 +57,22 @@ export default function Calendar({ navigate }: CalendarProps) {
     } finally {
       setSettlingId(null)
     }
+  }
+
+  function requestTogglePaid(bill: any) {
+    if (bill.isPaid) {
+      void togglePaid(bill)
+      return
+    }
+
+    setPendingBill(bill)
+  }
+
+  async function confirmTogglePaid() {
+    if (!pendingBill) return
+
+    await togglePaid(pendingBill)
+    setPendingBill(null)
   }
 
   useEffect(() => {
@@ -362,7 +380,7 @@ export default function Calendar({ navigate }: CalendarProps) {
                           <ArrowUpRight className="w-3 h-3" />
                         </button>
                         <button
-                          onClick={() => togglePaid(bill)}
+                          onClick={() => requestTogglePaid(bill)}
                           disabled={isSettling}
                           className={`text-[11px] font-mono px-3 py-1 rounded-sm border transition-all duration-300 flex items-center gap-1 ${
                             isReverting
@@ -392,6 +410,14 @@ export default function Calendar({ navigate }: CalendarProps) {
           </div>
         </div>
       </div>
+
+      <ProofDialog
+        open={Boolean(pendingBill)}
+        recordName={pendingBill?.name}
+        onClose={() => setPendingBill(null)}
+        onConfirm={confirmTogglePaid}
+        isSubmitting={Boolean(settlingId)}
+      />
     </div>   
   )
 }

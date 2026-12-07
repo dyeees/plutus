@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { 
   ArrowLeft, Edit3, Trash2, Repeat, Check, Clock, AlertCircle, 
-  Calendar, Layers, FileText, TrendingDown, ShieldCheck, Hash 
+  Calendar, Layers, FileText, TrendingDown, ShieldCheck, Hash, CreditCard, Paperclip 
 } from "lucide-react"
 
 import { formatMoney, formatCategory, formatLongDate, getRecordStatus, formatAmount } from '../lib/format'
@@ -14,6 +14,21 @@ import {
   deleteLoan,
 } from '../services/loans'
 
+type PaymentHistoryItem = {
+  id: number | string
+  date: string
+  status?: string
+  amount: number
+  proof?: {
+    method?: string
+    reference?: string
+    note?: string
+    receiptData?: string
+    receiptType?: string
+    receiptName?: string
+  }
+}
+
 export default function RecordDetail({ record, navigate, returnTo }: any) {
   const categoryKey = (record?.classification || 'Housing') as keyof typeof formatCategory
   const catConfig = formatCategory[categoryKey] ?? formatCategory.Housing
@@ -23,6 +38,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
   const [showProof, setShowProof] = useState(false)
   const [installments, setInstallments] = useState<any[] | null>(null)
   const status = getRecordStatus(record?.dueDate, isPaid)
+  const paymentHistory = (record?.paymentHistory as PaymentHistoryItem[] | undefined) ?? []
 
   const loadInstallments = useCallback(async () => {
     if (record?.type !== 'loan' || !record?.id) return
@@ -415,13 +431,118 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
             </p>
           </div>
           <span className="font-mono text-[10px] uppercase text-[#7A9488]">
-            0 Records
+            {paymentHistory.length} Records
           </span>
         </div>
 
-        <div className="p-8 text-center text-xs font-mono text-[#4A6358]">
-          No historical settlements recorded yet. When marked as paid, transactions will appear here.
+        {paymentHistory.length === 0 ? (
+          <div className="p-8 text-center text-xs font-mono text-[#4A6358]">
+            No historical settlements recorded yet. When marked as paid, transactions will appear here.
+          </div>
+        ) : (
+        <div className="divide-y divide-black/5">
+          <div className="px-4 sm:px-5 py-2 bg-[#E8E4DA]/60 flex items-center gap-3 font-mono text-[9px] uppercase tracking-[0.18em] text-[#7A9488]">
+            <span className="w-14 sm:w-16 shrink-0">Date</span>
+            <span className="flex-1">Entry</span>
+            <span className="shrink-0">Amount</span>
+          </div>
+          
+          {paymentHistory.map(item => {
+            const proof = item.proof
+            const hasProof = !!proof && !!(proof.method || proof.reference || proof.note || proof.receiptData)
+            const historyDate = new Date(item.date)
+            const stamp = {
+              day: historyDate.toLocaleDateString('en-US', { day: '2-digit' }),
+              month: historyDate.toLocaleDateString('en-US', { month: 'short' }),
+              year: String(historyDate.getFullYear()),
+            }
+
+            return (
+              <div
+                key={item.id}
+                className="px-4 sm:px-5 py-3 text-xs font-mono hover:bg-[#E8E4DA]/60 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-14 sm:w-16 shrink-0">
+                    <span className="block text-sm font-semibold tabular-numbers text-[#1E2D26] leading-tight">
+                      {stamp.day} {stamp.month}
+                    </span>
+                    <span className="block text-[10px] text-[#7A9488] tracking-wider">
+                      {stamp.year}
+                    </span>
+                  </div>
+
+                  <div className="min-w-0 max-w-[55%]">
+                    <span className="block text-[#1E2D26] truncate">{item.status}</span>
+                    <span className="text-[10px] text-[#7A9488] flex items-center gap-1.5">
+                      <span className={`w-1.5 h-1.5 rounded-full ${hasProof ? 'bg-[#2E7D52]' : 'bg-[#C8860A]/70'}`} />
+                      {hasProof ? 'Proof on file' : 'No proof attached'}
+                    </span>
+                  </div>
+
+                  <div className="hidden sm:block flex-1 border-b border-dotted border-black/25 mb-1" />
+
+                  <div className="ml-auto sm:ml-0 text-right shrink-0">
+                    <div className="font-semibold tabular-numbers text-sm text-[#1E2D26]">
+                      {formatMoney(item.amount)}
+                    </div>
+                    <button
+                      type="button"
+                      className="text-[10px] text-[#4A6358] hover:text-[#2E7D52] underline decoration-dotted underline-offset-2 transition-colors"
+                    >
+                      {hasProof ? 'View proof' : 'Attach proof'}
+                    </button>
+                  </div>
+                </div>
+
+                {hasProof && (
+                  <div className="mt-2 ml-17 sm:ml-19 pl-3 border-l border-[#2E7D52]/30 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-[#4A6358]">
+                    {proof.method && (
+                      <span className="flex items-center gap-1">
+                        <CreditCard className="w-3 h-3 text-[#7A9488]" />
+                        {proof.method}
+                      </span>
+                    )}
+                    {proof.reference && (
+                      <span className="flex items-center gap-1">
+                        <Hash className="w-3 h-3 text-[#7A9488]" />
+                        Ref {proof.reference}
+                      </span>
+                    )}
+                    {proof.receiptData && (
+                      proof.receiptType?.startsWith('image/') ? (
+                        <a
+                          href={proof.receiptData}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center gap-1 text-[#2E7D52] underline decoration-dotted underline-offset-2 hover:text-[#256645]"
+                        >
+                          <Paperclip className="w-3 h-3" />
+                          Receipt
+                        </a>
+                      ) : (
+                        <a
+                          href={proof.receiptData}
+                          download={proof.receiptName || 'receipt.pdf'}
+                          className="flex items-center gap-1 text-[#2E7D52] underline decoration-dotted underline-offset-2 hover:text-[#256645]"
+                        >
+                          <FileText className="w-3 h-3" />
+                          {proof.receiptName || 'Receipt PDF'}
+                        </a>
+                      )
+                    )}
+                    {proof.note && (
+                      <span className="basis-full text-[#4A6358] whitespace-pre-line leading-relaxed">
+                        {proof.note}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            )
+          })}
         </div>
+        )}
       </div>
 
       <ProofDialog

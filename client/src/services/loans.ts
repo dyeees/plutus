@@ -1,3 +1,5 @@
+import { toPaymentFormData, type PaymentProof } from '../lib/payment'
+
 const API_URL = '/api'
 
 type LoanData = {
@@ -63,12 +65,14 @@ export async function getLoanInstallments(loanId: number) {
 export async function payLoanInstallment(
   loanId: number,
   installmentId: number,
+  proof?: PaymentProof,
 ) {
   const response = await fetch(
     `/api/loans/${loanId}/installments/${installmentId}/pay`,
     {
       method: 'POST',
       credentials: 'include',
+      body: proof ? toPaymentFormData(proof) : undefined,
     },
   )
 

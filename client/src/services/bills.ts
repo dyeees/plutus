@@ -1,3 +1,5 @@
+import { toPaymentFormData, type PaymentProof } from '../lib/payment'
+
 const API_URL = '/api'
 
 type BillData = {
@@ -92,12 +94,14 @@ export async function setBillOccurrenceAmount(
 export async function payBillOccurrence(
   billId: number,
   occurrenceId: number,
+  proof?: PaymentProof,
 ) {
   const response = await fetch(
     `/api/bills/${billId}/occurrences/${occurrenceId}/pay`,
     {
       method: 'POST',
       credentials: 'include',
+      body: proof ? toPaymentFormData(proof) : undefined,
     },
   )
   const result = await response.json()

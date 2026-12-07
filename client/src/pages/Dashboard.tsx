@@ -4,6 +4,7 @@ import { Receipt, Plus, Check, ShieldCheck, ArrowUpRight } from "lucide-react";
 import { getBills, payBillOccurrence, cachedBills } from '../services/bills'
 import { getLoans, payLoanInstallment, cachedLoans } from '../services/loans'
 import { formatMoney, formatLongDate, formatCategory, getRecordStatus, formatAmount, isAmountUnset } from '../lib/format'
+import type { PaymentProof } from '../lib/payment'
 import ProofDialog from '../components/ProofDialog'
 
 type DashboardProps = {
@@ -62,13 +63,13 @@ export default function Dashboard({ navigate }: DashboardProps) {
   const [isSettling, setIsSettling] = useState(false)
   const [pendingSettle, setPendingSettle] = useState<any | null>(null)
 
-  async function handleSettle(item: any) {
+  async function handleSettle(item: any, proof: PaymentProof) {
     try {
       setIsSettling(true)
       if (item.type === 'bill') {
-        await payBillOccurrence(item.id, item.occurrenceId)
+        await payBillOccurrence(item.id, item.occurrenceId, proof)
       } else {
-        await payLoanInstallment(item.id, item.installmentId)
+        await payLoanInstallment(item.id, item.installmentId, proof)
       }
       const [billData, loanData] = await Promise.all([getBills(), getLoans()])
       setBills(billData)
@@ -80,10 +81,10 @@ export default function Dashboard({ navigate }: DashboardProps) {
     }
   }
 
-  async function confirmSettle() {
+  async function confirmSettle(proof: PaymentProof) {
     if (!pendingSettle) return
 
-    await handleSettle(pendingSettle)
+    await handleSettle(pendingSettle, proof)
     setPendingSettle(null)
   }
 

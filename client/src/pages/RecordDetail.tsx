@@ -5,6 +5,7 @@ import {
 } from "lucide-react"
 
 import { formatMoney, formatCategory, formatLongDate, getRecordStatus, formatAmount } from '../lib/format'
+import type { PaymentProof } from '../lib/payment'
 import ProofDialog from '../components/ProofDialog'
 import { payBillOccurrence, unpayBillOccurrence, deleteBillOccurrence, deleteBill } from '../services/bills'
 import {
@@ -64,19 +65,19 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
     totalRepayment: Number(record.totalRepayment || 0),
   } : null
 
-  async function togglePaid() {
+  async function togglePaid(proof?: PaymentProof) {
     const nextStatus = !isPaid
     try {
       setIsUpdating(true)
 
       if (record?.type === 'bill') {
         if (nextStatus) {
-          await payBillOccurrence(record.id, record.occurrenceId)
+          await payBillOccurrence(record.id, record.occurrenceId, proof)
         } else {
           await unpayBillOccurrence(record.id, record.occurrenceId)
         }
       } else if (nextStatus) {
-        await payLoanInstallment(record.id, record.installmentId)
+        await payLoanInstallment(record.id, record.installmentId, proof)
       } else {
         await unpayLoanInstallment(record.id, record.installmentId)
       }
@@ -99,8 +100,8 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
     setShowProof(true)
   }
 
-  async function confirmTogglePaid() {
-    await togglePaid()
+  async function confirmTogglePaid(proof: PaymentProof) {
+    await togglePaid(proof)
     setShowProof(false)
   }
 

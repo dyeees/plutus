@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { ChevronLeft, ChevronRight, CalendarIcon, ArrowUpRight, Loader2 } from "lucide-react"
 import { getBills, payBillOccurrence, cachedBills } from '../services/bills'
 import { getLoans, payLoanInstallment, cachedLoans } from '../services/loans'
+import type { PaymentProof } from '../lib/payment'
 import ProofDialog from '../components/ProofDialog'
 
 import { formatMoney, formatCategory, getRecordStatus, formatAmount } from '../lib/format'
@@ -40,14 +41,14 @@ export default function Calendar({ navigate }: CalendarProps) {
     setSelectedDay(now.getDate())
   }
 
-  async function togglePaid(bill: any) {
+  async function togglePaid(bill: any, proof?: PaymentProof) {
     const key = `${bill.type}-${bill.id}-${bill.occurrenceId ?? bill.installmentId ?? ''}`
     setSettlingId(key)
     try {
       if (bill.type === 'bill') {
-        await payBillOccurrence(bill.id, bill.occurrenceId)
+        await payBillOccurrence(bill.id, bill.occurrenceId, proof)
       } else {
-        await payLoanInstallment(bill.id, bill.installmentId)
+        await payLoanInstallment(bill.id, bill.installmentId, proof)
       }
       const [billsData, loansData] = await Promise.all([getBills(), getLoans()])
       setBills(billsData)
@@ -68,10 +69,10 @@ export default function Calendar({ navigate }: CalendarProps) {
     setPendingBill(bill)
   }
 
-  async function confirmTogglePaid() {
+  async function confirmTogglePaid(proof: PaymentProof) {
     if (!pendingBill) return
 
-    await togglePaid(pendingBill)
+    await togglePaid(pendingBill, proof)
     setPendingBill(null)
   }
 

@@ -1,13 +1,14 @@
-import { useState } from 'react'
-import { X, ShieldCheck, Paperclip } from 'lucide-react'
+import { useState, type ChangeEvent } from 'react'
+import { X, ShieldCheck, Paperclip, AlertCircle } from 'lucide-react'
 
 import Dropdown from './Dropdown'
+import type { PaymentProof } from '../lib/payment'
 
 type ProofDialogProps = {
   open: boolean
   recordName?: string
   onClose: () => void
-  onConfirm: () => void
+  onConfirm: (proof: PaymentProof) => void
   isSubmitting?: boolean
 }
 
@@ -37,8 +38,40 @@ export default function ProofDialog ({
   const [method, setMethod] = useState('Not recorded')
   const [reference, setReference] = useState('')
   const [note, setNote] = useState('')
+  const [receipt, setReceipt] = useState<File | null>(null)
+  const [fileError, setFileError] = useState('')
 
   if (!open) return null
+
+  function handleReceiptChange (event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null
+    event.target.value = ''
+
+    if (!file) {
+      setReceipt(null)
+      setFileError('')
+      return
+    }
+
+    if (!file.type.startsWith('image/')) {
+      setReceipt(null)
+      setFileError('Only image files are allowed.')
+      return
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setReceipt(null)
+      setFileError('Image must be 5 MB or smaller.')
+      return
+    }
+
+    setReceipt(file)
+    setFileError('')
+  }
+
+  function handleConfirm () {
+    onConfirm({ method, reference, note, receipt })
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/40 p-4 overflow-y-auto">
@@ -107,17 +140,33 @@ export default function ProofDialog ({
               <span className={labelClass}>Receipt image</span>
               <label className="flex items-center justify-center gap-2 p-4 bg-white border border-dashed border-black/20 rounded-sm cursor-pointer hover:border-[#C8860A]/60 transition-colors">
                 <Paperclip className="w-4 h-4 text-[#7A9488]" />
-                <span className="font-mono text-[11px] text-[#4A6358]">
-                  Attach image
+                <span className="font-mono text-[11px] text-[#4A6358] truncate max-w-60">
+                  {receipt ? receipt.name : 'Attach image'}
                 </span>
                 <input
                   type="file"
                   accept="image/*"
+                  onChange={handleReceiptChange}
                   className="hidden"
                 />
               </label>
+              {receipt && (
+                <button
+                  type="button"
+                  onClick={() => setReceipt(null)}
+                  className="font-mono text-[10px] text-[#C0392B] hover:underline"
+                >
+                  Remove selected image
+                </button>
+              )}
+              {fileError && (
+                <p className="font-mono text-[10px] text-[#C0392B] flex items-center gap-1.5">
+                  <AlertCircle className="w-3 h-3 shrink-0" />
+                  {fileError}
+                </p>
+              )}
               <p className="font-mono text-[10px] text-[#7A9488]">
-                Images only.
+                Images only, up to 5 MB.
               </p>
             </div>
         </div>
@@ -133,7 +182,7 @@ export default function ProofDialog ({
             </button>
             <button
               type="button"
-              onClick={onConfirm}
+              onClick={handleConfirm}
               disabled={isSubmitting}
               className="font-mono text-xs font-semibold px-4 py-2 rounded-sm border border-[#2E7D52] bg-[#2E7D52] text-white hover:bg-[#256645] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >

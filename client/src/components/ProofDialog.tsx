@@ -122,22 +122,24 @@ export default function ProofDialog ({
             </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 p-5 border-t border-black/8">
-          <button
-            type="button"
-            onClick={onClose}
-            className="font-mono text-xs px-4 py-2 rounded-sm border border-black/15 bg-white text-[#4A6358] hover:text-[#1E2D26] hover:border-black/25 transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={isSubmitting}
-            className="font-mono text-xs font-semibold px-4 py-2 rounded-sm border border-[#2E7D52] bg-[#2E7D52] text-white hover:bg-[#256645] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {isSubmitting ? 'Settling...' : 'Mark as Settled'}
-          </button>
+        <div className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 ml-auto">
+            <button
+              type="button"
+              onClick={onClose}
+              className="font-mono text-xs px-4 py-2 rounded-sm border border-black/15 bg-white text-[#4A6358] hover:text-[#1E2D26] hover:border-black/25 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={onConfirm}
+              disabled={isSubmitting}
+              className="font-mono text-xs font-semibold px-4 py-2 rounded-sm border border-[#2E7D52] bg-[#2E7D52] text-white hover:bg-[#256645] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {isSubmitting ? 'Settling...' : 'Mark as Settled'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

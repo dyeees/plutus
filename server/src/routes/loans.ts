@@ -2,6 +2,12 @@ import { Router } from 'express'
 import { pool } from '../db.js'
 import { calculateLoan } from '../utils/loanCalculations.js'
 import { generateInstallments } from '../utils/loanInstallments.js'
+import { uploadReceipt } from '../config/upload.js'
+import {
+  deleteReceiptImage,
+  getReceiptImageUrl,
+  uploadReceiptImage,
+} from '../utils/cloudinaryUpload.js'
 
 export const loansRouter = Router()
 
@@ -230,42 +236,159 @@ loansRouter.post('/', async (req, res) => {
   }
 })
 
-loansRouter.post('/:loanId/installments/:installmentId/pay', async (req, res) => {
+loansRouter.get('/:loanId/installments/:installmentId/payment', async (req, res) => {
+  if (!req.session.user) {
+    res.status(401).json({ error: 'Not authenticated.' })
+    return
+  }
+
+  const loanId = Number(req.params.loanId)
+  const installmentId = Number(req.params.installmentId)
+
+  if (
+    !Number.isInteger(loanId) || loanId <= 0 ||
+    !Number.isInteger(installmentId) || installmentId <= 0
+  ) {
+    res.status(400).json({ error: 'Invalid loan or installment ID.' })
+    return
+  }
+
   try {
-    if (!req.session.user) {
-      res.status(401).json({ error: 'Not authenticated.' })
-      return
-    }
-
-    const loanId = Number(req.params.loanId)
-    const installmentId = Number(req.params.installmentId)
-
-    if (!Number.isInteger(loanId) || loanId <= 0 ||
-        !Number.isInteger(installmentId) || installmentId <= 0) {
-      res.status(400).json({ error: 'Invalid loan or installment ID.' })
-      return
-    }
-
     const result = await pool.query(
-      `UPDATE loan_installments li
-      SET status = 'paid',
-          paid_at = NOW()
-      FROM loans l
-      WHERE l.id = li.loan_id
-        AND li.id = $1
+      `SELECT
+        ph.id,
+        ph.payment_date AS "paymentDate",
+        ph.amount_paid AS "amountPaid",
+        ph.payment_method AS "paymentMethod",
+        ph.reference_number AS "referenceNumber",
+        ph.notes,
+        ph.cloudinary_public_id AS "receiptPublicId"
+      FROM payment_history ph
+      INNER JOIN loan_installments li ON li.id = ph.loan_installment_id
+      INNER JOIN loans l ON l.id = li.loan_id
+      WHERE ph.loan_installment_id = $1
         AND li.loan_id = $2
         AND l.user_id = $3
-        AND li.status = 'pending'
-      RETURNING li.id`,
+      LIMIT 1`,
       [installmentId, loanId, req.session.user.id],
     )
 
-    if (result.rowCount === 0) {
+    const payment = result.rows[0]
+
+    res.json({
+      payment: payment
+        ? {
+            id: payment.id,
+            paymentDate: payment.paymentDate,
+            amountPaid: payment.amountPaid,
+            paymentMethod: payment.paymentMethod,
+            referenceNumber: payment.referenceNumber,
+            notes: payment.notes,
+            receiptUrl: payment.receiptPublicId
+              ? getReceiptImageUrl(payment.receiptPublicId)
+              : null,
+          }
+        : null,
+    })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
+loansRouter.post('/:loanId/installments/:installmentId/pay', uploadReceipt, async (req, res) => {
+  if (!req.session.user) {
+    res.status(401).json({ error: 'Not authenticated.' })
+    return
+  }
+
+  const loanId = Number(req.params.loanId)
+  const installmentId = Number(req.params.installmentId)
+
+  if (!Number.isInteger(loanId) || loanId <= 0 ||
+      !Number.isInteger(installmentId) || installmentId <= 0) {
+    res.status(400).json({ error: 'Invalid loan or installment ID.' })
+    return
+  }
+
+  const client = await pool.connect()
+  let uploadedPublicId: string | null = null
+
+  try {
+    await client.query('BEGIN')
+
+    const result = await client.query(
+      `SELECT li.amount_due AS "amountDue"
+      FROM loan_installments li
+      INNER JOIN loans l ON l.id = li.loan_id
+      WHERE li.id = $1
+        AND li.loan_id = $2
+        AND l.user_id = $3
+        AND li.status = 'pending'
+      FOR UPDATE`,
+      [installmentId, loanId, req.session.user.id],
+    )
+
+    const installment = result.rows[0]
+    if (!installment) {
+      await client.query('ROLLBACK')
       res.status(409).json({
         error: 'Installment not found, not yours, or already paid.',
       })
       return
     }
+
+    const amountPaid = Number(installment.amountDue)
+
+    if (!Number.isFinite(amountPaid) || amountPaid <= 0) {
+      await client.query('ROLLBACK')
+      res.status(400).json({ error: 'Installment amount is invalid.' })
+      return
+    }
+
+    if (req.file) {
+      uploadedPublicId = await uploadReceiptImage(req.file.buffer)
+    }
+
+    const paymentMethod =
+      String(req.body.paymentMethod ?? req.body.method ?? 'Not recorded').trim() ||
+      'Not recorded'
+    const referenceNumber =
+      String(req.body.reference ?? '').trim() || null
+    const notes = String(req.body.note ?? '').trim() || null
+
+    await client.query(
+      `INSERT INTO payment_history
+        (user_id, loan_installment_id, amount_paid, payment_date,
+         payment_method, reference_number, notes, cloudinary_public_id)
+      VALUES ($1, $2, $3, CURRENT_DATE, $4, $5, $6, $7)
+      ON CONFLICT (loan_installment_id) DO UPDATE SET
+        amount_paid = EXCLUDED.amount_paid,
+        payment_date = EXCLUDED.payment_date,
+        payment_method = EXCLUDED.payment_method,
+        reference_number = EXCLUDED.reference_number,
+        notes = EXCLUDED.notes,
+        cloudinary_public_id = EXCLUDED.cloudinary_public_id,
+        updated_at = CURRENT_TIMESTAMP`,
+      [
+        req.session.user.id,
+        installmentId,
+        amountPaid,
+        paymentMethod,
+        referenceNumber,
+        notes,
+        uploadedPublicId,
+      ],
+    )
+
+    await client.query(
+      `UPDATE loan_installments
+      SET status = 'paid', paid_at = NOW()
+      WHERE id = $1`,
+      [installmentId],
+    )
+
+    await client.query('COMMIT')
 
     res.json({
       message: 'Installment paid.',
@@ -273,8 +396,16 @@ loansRouter.post('/:loanId/installments/:installmentId/pay', async (req, res) =>
       status: 'paid',
     })
   } catch (error) {
+    await client.query('ROLLBACK')
+
+    if (uploadedPublicId) {
+      await deleteReceiptImage(uploadedPublicId)
+    }
+
     console.error(error)
     res.status(500).json({ error: 'Internal server error' })
+  } finally {
+    client.release()
   }
 })
 
@@ -306,6 +437,11 @@ loansRouter.post('/:loanId/installments/:installmentId/unpay', async (req, res) 
       res.status(409).json({ error: 'Installment not found or already unpaid.' })
       return
     }
+
+    await pool.query(
+      `DELETE FROM payment_history WHERE loan_installment_id = $1`,
+      [installmentId],
+    )
 
     res.json({ message: 'Installment marked as unpaid.', installmentId, status: 'pending' })
   } catch (error) {

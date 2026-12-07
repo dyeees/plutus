@@ -1,5 +1,11 @@
 import { Router } from 'express'
 import { pool } from '../db.js'
+import { uploadReceipt } from '../config/upload.js'
+import {
+  deleteReceiptImage,
+  getReceiptImageUrl,
+  uploadReceiptImage,
+} from '../utils/cloudinaryUpload.js'
 
 export const billsRouter = Router()
 
@@ -349,7 +355,67 @@ billsRouter.patch('/:billId/occurrences/:occurrenceId', async (req, res) => {
   }
 })
 
-billsRouter.post('/:billId/occurrences/:occurrenceId/pay', async (req, res) => {
+billsRouter.get('/:billId/occurrences/:occurrenceId/payment', async (req, res) => {
+  if (!req.session.user) {
+    res.status(401).json({ error: 'Not authenticated.' })
+    return
+  }
+
+  const billId = Number(req.params.billId)
+  const occurrenceId = Number(req.params.occurrenceId)
+
+  if (
+    !Number.isInteger(billId) || billId <= 0 ||
+    !Number.isInteger(occurrenceId) || occurrenceId <= 0
+  ) {
+    res.status(400).json({ error: 'Invalid bill or occurrence ID.' })
+    return
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT
+        ph.id,
+        ph.payment_date AS "paymentDate",
+        ph.amount_paid AS "amountPaid",
+        ph.payment_method AS "paymentMethod",
+        ph.reference_number AS "referenceNumber",
+        ph.notes,
+        ph.cloudinary_public_id AS "receiptPublicId"
+      FROM payment_history ph
+      INNER JOIN bill_occurrences bo ON bo.id = ph.bill_occurrence_id
+      INNER JOIN bills b ON b.id = bo.bill_id
+      WHERE ph.bill_occurrence_id = $1
+        AND bo.bill_id = $2
+        AND b.user_id = $3
+      LIMIT 1`,
+      [occurrenceId, billId, req.session.user.id],
+    )
+
+    const payment = result.rows[0]
+
+    res.json({
+      payment: payment
+        ? {
+            id: payment.id,
+            paymentDate: payment.paymentDate,
+            amountPaid: payment.amountPaid,
+            paymentMethod: payment.paymentMethod,
+            referenceNumber: payment.referenceNumber,
+            notes: payment.notes,
+            receiptUrl: payment.receiptPublicId
+              ? getReceiptImageUrl(payment.receiptPublicId)
+              : null,
+          }
+        : null,
+    })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
+billsRouter.post('/:billId/occurrences/:occurrenceId/pay', uploadReceipt, async (req, res) => {
   if (!req.session.user) {
     res.status(401).json({ error: 'Not authenticated.' })
     return
@@ -359,12 +425,14 @@ billsRouter.post('/:billId/occurrences/:occurrenceId/pay', async (req, res) => {
   const occurrenceId = Number(req.params.occurrenceId)
 
   const client = await pool.connect()
+  let uploadedPublicId: string | null = null
 
   try {
     await client.query('BEGIN')
 
     const result = await client.query(
-      `SELECT bo.status, bo.occurrence_number, b.recurrence
+      `SELECT bo.status, bo.occurrence_number, b.recurrence,
+        COALESCE(bo.amount_due, b.amount) AS "amountPaid"
       FROM bill_occurrences bo
       INNER JOIN bills b ON b.id = bo.bill_id
       WHERE bo.id = $1 AND bo.bill_id = $2 AND b.user_id = $3
@@ -380,6 +448,11 @@ billsRouter.post('/:billId/occurrences/:occurrenceId/pay', async (req, res) => {
     }
 
     if (occurrence.status === 'paid') {
+      await client.query(
+        `DELETE FROM payment_history WHERE bill_occurrence_id = $1`,
+        [occurrenceId],
+      )
+
       await client.query(
         `UPDATE bill_occurrences
         SET status = 'pending', paid_at = NULL
@@ -398,6 +471,49 @@ billsRouter.post('/:billId/occurrences/:occurrenceId/pay', async (req, res) => {
       await client.query('COMMIT')
       res.json({ action: 'unpaid', occurrenceId, nextOccurrenceNumber: occurrence.occurrence_number + 1 })
     } else {
+      const amountPaid = Number(occurrence.amountPaid ?? 0)
+
+      if (!Number.isFinite(amountPaid) || amountPaid < 0) {
+        await client.query('ROLLBACK')
+        res.status(400).json({ error: 'Bill amount is invalid.' })
+        return
+      }
+
+      if (req.file) {
+        uploadedPublicId = await uploadReceiptImage(req.file.buffer)
+      }
+
+      const paymentMethod =
+        String(req.body.paymentMethod ?? req.body.method ?? 'Not recorded').trim() ||
+        'Not recorded'
+      const referenceNumber =
+        String(req.body.reference ?? '').trim() || null
+      const notes = String(req.body.note ?? '').trim() || null
+
+      await client.query(
+        `INSERT INTO payment_history
+          (user_id, bill_occurrence_id, amount_paid, payment_date,
+           payment_method, reference_number, notes, cloudinary_public_id)
+        VALUES ($1, $2, $3, CURRENT_DATE, $4, $5, $6, $7)
+        ON CONFLICT (bill_occurrence_id) DO UPDATE SET
+          amount_paid = EXCLUDED.amount_paid,
+          payment_date = EXCLUDED.payment_date,
+          payment_method = EXCLUDED.payment_method,
+          reference_number = EXCLUDED.reference_number,
+          notes = EXCLUDED.notes,
+          cloudinary_public_id = EXCLUDED.cloudinary_public_id,
+          updated_at = CURRENT_TIMESTAMP`,
+        [
+          req.session.user.id,
+          occurrenceId,
+          amountPaid,
+          paymentMethod,
+          referenceNumber,
+          notes,
+          uploadedPublicId,
+        ],
+      )
+
       await client.query(
         `UPDATE bill_occurrences
         SET status = 'paid', paid_at = CURRENT_TIMESTAMP
@@ -448,6 +564,11 @@ billsRouter.post('/:billId/occurrences/:occurrenceId/pay', async (req, res) => {
     }
   } catch (error) {
     await client.query('ROLLBACK')
+
+    if (uploadedPublicId) {
+      await deleteReceiptImage(uploadedPublicId)
+    }
+
     console.error(error)
     res.status(500).json({ error: 'Internal server error' })
   } finally {
@@ -486,6 +607,11 @@ billsRouter.post('/:billId/occurrences/:occurrenceId/unpay', async (req, res) =>
       res.status(404).json({ error: 'Paid occurrence not found.' })
       return
     }
+
+    await client.query(
+      `DELETE FROM payment_history WHERE bill_occurrence_id = $1`,
+      [occurrenceId],
+    )
 
     await client.query(
       `UPDATE bill_occurrences

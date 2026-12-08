@@ -132,7 +132,12 @@ export default function Dashboard({ navigate }: DashboardProps) {
     ...uniqueLoans.map(loan => ({
       key: `loan-${loan.id}`,
       type: 'loan' as const,
-      record: { ...loan, type: 'loan' },
+      record: {
+        ...loan,
+        type: 'loan',
+        amount: Number(loan.amountDue || 0),
+        classification: 'Loans',
+      },
       name: loan.name,
       category: 'Loans',
       dueDate: loan.dueDate || loan.firstDueDate,
@@ -176,6 +181,7 @@ export default function Dashboard({ navigate }: DashboardProps) {
       ...l,
       type: 'loan',
       amount: Number(l.amountDue || (l.totalRepayment / (l.installmentCount || 1)) || 0),
+      classification: 'Loans',
       category: 'Loans',
       dueDate: l.dueDate || l.firstDueDate,
     })),

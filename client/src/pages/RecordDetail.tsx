@@ -33,8 +33,11 @@ function getHistoryKey (record: any): string | null {
 }
 
 export default function RecordDetail({ record, navigate, returnTo }: any) {
-  const categoryKey = (record?.classification || 'Housing') as keyof typeof formatCategory
+  const classification =
+    record?.classification || (record?.type === 'loan' ? 'Loans' : 'Housing')
+  const categoryKey = classification as keyof typeof formatCategory
   const catConfig = formatCategory[categoryKey] ?? formatCategory.Housing
+  const recordAmount = Number(record?.amount ?? record?.amountDue ?? 0)
   
   const [isPaid, setIsPaid] = useState(record?.status === 'paid' || Boolean(record?.isPaid))
   const [isUpdating, setIsUpdating] = useState(false)
@@ -122,7 +125,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
     total: Number(record.installmentCount || installments?.length || 1),
     paid: Number(summary?.paidInstallmentCount ?? record.paidInstallmentCount ?? 0),
     paidAmount: Number(summary?.paidAmount ?? record.paidAmount ?? 0),
-    amount: Number(record.amount || 0),
+    amount: recordAmount,
     totalRepayment: Number(record.totalRepayment || 0),
   } : null
 
@@ -154,7 +157,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
             status: record.type === 'loan' && record.installmentNumber
               ? `Installment ${record.installmentNumber} of ${record.installmentCount}`
               : 'Settled',
-            amount: Number(record.amount || 0),
+            amount: recordAmount,
             proof: {
               method: proof.method,
               reference: proof.reference || undefined,
@@ -290,7 +293,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
                 Total Amount To Pay
               </span>
               <span className="font-mono text-3xl sm:text-4xl font-semibold tabular-numbers text-[#1E2D26]">
-                {formatAmount(Number(record?.amount || 0), record?.classification, record?.occurrenceAmount)}
+                {formatAmount(recordAmount, classification, record?.occurrenceAmount)}
               </span>
             </div>
           </div>
@@ -381,7 +384,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
             </span>
             <div className="text-sm font-semibold text-[#1E2D26] flex items-center gap-2">
               <Layers className="w-3.5 h-3.5 text-[#C8860A]" />
-              <span>{record.classification}</span>
+              <span>{classification}</span>
             </div>
             <p className="text-[11px] text-[#7A9488]">Recurrence: {record.recurrence}</p>
           </div>

@@ -41,6 +41,7 @@ loansRouter.get('/', async (req, res) => {
         li.status AS status,
         li.due_date AS "dueDate",
         li.amount_due AS "amountDue",
+        li.paid_at AS "paidAt",
         ph.id AS "paymentId",
         ph.payment_date AS "paymentDate",
         ph.amount_paid AS "paymentAmount",
@@ -72,6 +73,13 @@ loansRouter.get('/', async (req, res) => {
 
       return {
         ...loan,
+        classification: 'Loans',
+        amount: Number(
+          loan.amountDue ||
+          (Number(loan.totalRepayment) / (Number(loan.installmentCount) || 1)) ||
+          0,
+        ),
+        dueDate: loan.dueDate || loan.firstDueDate,
         paymentHistory: paymentId
           ? [{
               id: paymentId,

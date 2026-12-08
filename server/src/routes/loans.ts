@@ -408,6 +408,97 @@ loansRouter.get('/:loanId/installments/:installmentId/payment', async (req, res)
   }
 })
 
+loansRouter.patch('/payments/:paymentId', uploadReceipt, async (req, res) => {
+  if (!req.session.user) {
+    res.status(401).json({ error: 'Not authenticated.' })
+    return
+  }
+
+  const paymentId = Number(req.params.paymentId)
+
+  if (!Number.isInteger(paymentId) || paymentId <= 0) {
+    res.status(400).json({ error: 'Invalid payment ID.' })
+    return
+  }
+
+  let uploadedPublicId: string | null = null
+
+  try {
+    const existing = await pool.query(
+      `SELECT ph.cloudinary_public_id AS "publicId"
+      FROM payment_history ph
+      INNER JOIN loan_installments li ON li.id = ph.loan_installment_id
+      INNER JOIN loans l ON l.id = li.loan_id
+      WHERE ph.id = $1 AND l.user_id = $2`,
+      [paymentId, req.session.user.id],
+    )
+
+    if (existing.rows.length === 0) {
+      res.status(404).json({ error: 'Payment record not found.' })
+      return
+    }
+
+    const oldPublicId = existing.rows[0].publicId as string | null
+
+    if (req.file) {
+      uploadedPublicId = await uploadReceiptImage(req.file.buffer)
+    }
+
+    const paymentMethod =
+      String(req.body.paymentMethod ?? 'Not recorded').trim() || 'Not recorded'
+    const referenceNumber =
+      String(req.body.reference ?? '').trim() || null
+    const notes = String(req.body.note ?? '').trim() || null
+
+    const updated = await pool.query(
+      `UPDATE payment_history
+      SET payment_method = $1,
+          reference_number = $2,
+          notes = $3,
+          cloudinary_public_id = $4,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = $5
+      RETURNING
+        id,
+        payment_date AS "paymentDate",
+        amount_paid AS "amountPaid",
+        payment_method AS "paymentMethod",
+        reference_number AS "referenceNumber",
+        notes,
+        cloudinary_public_id AS "receiptPublicId"`,
+      [
+        paymentMethod,
+        referenceNumber,
+        notes,
+        uploadedPublicId ?? oldPublicId,
+        paymentId,
+      ],
+    )
+
+    if (uploadedPublicId && oldPublicId && oldPublicId !== uploadedPublicId) {
+      await deleteReceiptImage(oldPublicId)
+    }
+
+    const payment = updated.rows[0]
+
+    res.json({
+      payment: {
+        ...payment,
+        receiptUrl: payment.receiptPublicId
+          ? getReceiptImageUrl(payment.receiptPublicId)
+          : null,
+      },
+    })
+  } catch (error) {
+    if (uploadedPublicId) {
+      await deleteReceiptImage(uploadedPublicId)
+    }
+
+    console.error(error)
+    res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
 loansRouter.post('/:loanId/installments/:installmentId/pay', uploadReceipt, async (req, res) => {
   if (!req.session.user) {
     res.status(401).json({ error: 'Not authenticated.' })

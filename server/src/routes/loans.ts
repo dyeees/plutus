@@ -37,6 +37,7 @@ loansRouter.get('/', async (req, res) => {
            FROM loan_installments x
           WHERE x.loan_id = l.id AND x.status = 'paid') AS "paidAmount",
         li.id AS "installmentId",
+        li.installment_number AS "installmentNumber",
         li.status AS status,
         li.due_date AS "dueDate",
         li.amount_due AS "amountDue",
@@ -75,7 +76,9 @@ loansRouter.get('/', async (req, res) => {
           ? [{
               id: paymentId,
               date: paymentDate,
-              status: 'Settled',
+              status: loan.installmentNumber && loan.installmentCount
+                ? `Installment ${loan.installmentNumber} of ${loan.installmentCount}`
+                : 'Settled',
               amount: Number(paymentAmount),
               proof: {
                 method: paymentMethod || undefined,
@@ -304,7 +307,9 @@ loansRouter.get('/:loanId/installments/:installmentId/payment', async (req, res)
         ph.payment_method AS "paymentMethod",
         ph.reference_number AS "referenceNumber",
         ph.notes,
-        ph.cloudinary_public_id AS "receiptPublicId"
+        ph.cloudinary_public_id AS "receiptPublicId",
+        li.installment_number AS "installmentNumber",
+        l.installment_count AS "installmentCount"
       FROM payment_history ph
       INNER JOIN loan_installments li ON li.id = ph.loan_installment_id
       INNER JOIN loans l ON l.id = li.loan_id
@@ -329,6 +334,8 @@ loansRouter.get('/:loanId/installments/:installmentId/payment', async (req, res)
             receiptUrl: payment.receiptPublicId
               ? getReceiptImageUrl(payment.receiptPublicId)
               : null,
+            installmentNumber: payment.installmentNumber,
+            installmentCount: payment.installmentCount,
           }
         : null,
     })

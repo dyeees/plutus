@@ -28,6 +28,7 @@ export type PaymentRecord = {
   referenceNumber: string | null
   notes: string | null
   receiptUrl: string | null
+  status?: string
 }
 
 export function toPaymentHistoryItem (
@@ -36,7 +37,7 @@ export function toPaymentHistoryItem (
   return {
     id: record.id,
     date: record.paymentDate,
-    status: 'Settled',
+    status: record.status ?? 'Settled',
     amount: Number(record.amountPaid),
     proof: {
       method: record.paymentMethod || undefined,

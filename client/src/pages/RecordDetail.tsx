@@ -151,7 +151,9 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
           const optimistic: PaymentHistoryItem = {
             id: `pending-${Date.now()}`,
             date: new Date().toISOString(),
-            status: 'Settled',
+            status: record.type === 'loan' && record.installmentNumber
+              ? `Installment ${record.installmentNumber} of ${record.installmentCount}`
+              : 'Settled',
             amount: Number(record.amount || 0),
             proof: {
               method: proof.method,

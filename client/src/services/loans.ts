@@ -105,9 +105,19 @@ export async function getLoanPayment(
     throw new Error(result.error || 'Failed to load payment history.')
   }
 
-  return result.payment
-    ? toPaymentHistoryItem(result.payment as PaymentRecord)
-    : null
+  const payment = result.payment as (PaymentRecord & {
+    installmentNumber?: number | string | null
+    installmentCount?: number | string | null
+  }) | null
+
+  if (!payment) return null
+
+  const status =
+    payment.installmentNumber && payment.installmentCount
+      ? `Installment ${payment.installmentNumber} of ${payment.installmentCount}`
+      : 'Settled'
+
+  return toPaymentHistoryItem({ ...payment, status })
 }
 
 export async function unpayLoanInstallment(loanId: number, installmentId: number) {

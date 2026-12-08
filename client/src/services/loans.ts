@@ -1,4 +1,10 @@
-import { toPaymentFormData, type PaymentProof } from '../lib/payment'
+import {
+  toPaymentFormData,
+  toPaymentHistoryItem,
+  type PaymentHistoryItem,
+  type PaymentProof,
+  type PaymentRecord,
+} from '../lib/payment'
 
 const API_URL = '/api'
 
@@ -83,6 +89,25 @@ export async function payLoanInstallment(
   }
 
   return result
+}
+
+export async function getLoanPayment(
+  loanId: number,
+  installmentId: number,
+): Promise<PaymentHistoryItem | null> {
+  const response = await fetch(
+    `/api/loans/${loanId}/installments/${installmentId}/payment`,
+    { credentials: 'include' },
+  )
+  const result = await response.json()
+
+  if (!response.ok) {
+    throw new Error(result.error || 'Failed to load payment history.')
+  }
+
+  return result.payment
+    ? toPaymentHistoryItem(result.payment as PaymentRecord)
+    : null
 }
 
 export async function unpayLoanInstallment(loanId: number, installmentId: number) {

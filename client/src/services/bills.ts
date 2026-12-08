@@ -1,4 +1,10 @@
-import { toPaymentFormData, type PaymentProof } from '../lib/payment'
+import {
+  toPaymentFormData,
+  toPaymentHistoryItem,
+  type PaymentHistoryItem,
+  type PaymentProof,
+  type PaymentRecord,
+} from '../lib/payment'
 
 const API_URL = '/api'
 
@@ -111,6 +117,25 @@ export async function payBillOccurrence(
   }
 
   return result
+}
+
+export async function getBillPayment(
+  billId: number,
+  occurrenceId: number,
+): Promise<PaymentHistoryItem | null> {
+  const response = await fetch(
+    `/api/bills/${billId}/occurrences/${occurrenceId}/payment`,
+    { credentials: 'include' },
+  )
+  const result = await response.json()
+
+  if (!response.ok) {
+    throw new Error(result.error || 'Failed to load payment history.')
+  }
+
+  return result.payment
+    ? toPaymentHistoryItem(result.payment as PaymentRecord)
+    : null
 }
 
 export async function unpayBillOccurrence(billId: number, occurrenceId: number) {

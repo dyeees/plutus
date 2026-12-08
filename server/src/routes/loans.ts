@@ -39,16 +39,58 @@ loansRouter.get('/', async (req, res) => {
         li.id AS "installmentId",
         li.status AS status,
         li.due_date AS "dueDate",
-        li.amount_due AS "amountDue"
+        li.amount_due AS "amountDue",
+        ph.id AS "paymentId",
+        ph.payment_date AS "paymentDate",
+        ph.amount_paid AS "paymentAmount",
+        ph.payment_method AS "paymentMethod",
+        ph.reference_number AS "paymentReference",
+        ph.notes AS "paymentNotes",
+        ph.cloudinary_public_id AS "paymentReceiptId"
       FROM loans l
       LEFT JOIN loan_installments li
         ON li.loan_id = l.id
+      LEFT JOIN payment_history ph
+        ON ph.loan_installment_id = li.id
       WHERE l.user_id = $1
       ORDER BY l.id DESC`,
       [req.session.user.id],
     )
 
-    res.json(rows)
+    res.json(rows.map(row => {
+      const {
+        paymentId,
+        paymentDate,
+        paymentAmount,
+        paymentMethod,
+        paymentReference,
+        paymentNotes,
+        paymentReceiptId,
+        ...loan
+      } = row as any
+
+      return {
+        ...loan,
+        paymentHistory: paymentId
+          ? [{
+              id: paymentId,
+              date: paymentDate,
+              status: 'Settled',
+              amount: Number(paymentAmount),
+              proof: {
+                method: paymentMethod || undefined,
+                reference: paymentReference || undefined,
+                note: paymentNotes || undefined,
+                receiptData: paymentReceiptId
+                  ? getReceiptImageUrl(paymentReceiptId)
+                  : undefined,
+                receiptType: paymentReceiptId ? 'image/jpeg' : undefined,
+                receiptName: paymentReceiptId ? 'Receipt image' : undefined,
+              },
+            }]
+          : [],
+      }
+    }))
   } catch (error) {
     console.error(error)
     res.status(500).json({

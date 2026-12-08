@@ -117,6 +117,24 @@ export async function getLoanPayments(
   })
 }
 
+export async function updateLoanPayment(
+  paymentId: number,
+  proof: PaymentProof,
+): Promise<PaymentHistoryItem> {
+  const response = await fetch(`/api/loans/payments/${paymentId}`, {
+    method: 'PATCH',
+    credentials: 'include',
+    body: toPaymentFormData(proof),
+  })
+  const result = await response.json()
+
+  if (!response.ok) {
+    throw new Error(result.error || 'Failed to update payment proof.')
+  }
+
+  return toPaymentHistoryItem(result.payment as PaymentRecord)
+}
+
 export async function unpayLoanInstallment(loanId: number, installmentId: number) {
   const response = await fetch(`${API_URL}/loans/${loanId}/installments/${installmentId}/unpay`, {
     method: 'POST',

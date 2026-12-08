@@ -138,6 +138,24 @@ export async function getBillPayment(
     : null
 }
 
+export async function updateBillPayment(
+  paymentId: number,
+  proof: PaymentProof,
+): Promise<PaymentHistoryItem> {
+  const response = await fetch(`/api/bills/payments/${paymentId}`, {
+    method: 'PATCH',
+    credentials: 'include',
+    body: toPaymentFormData(proof),
+  })
+  const result = await response.json()
+
+  if (!response.ok) {
+    throw new Error(result.error || 'Failed to update payment proof.')
+  }
+
+  return toPaymentHistoryItem(result.payment as PaymentRecord)
+}
+
 export async function unpayBillOccurrence(billId: number, occurrenceId: number) {
   const response = await fetch(`${API_URL}/bills/${billId}/occurrences/${occurrenceId}/unpay`, {
     method: 'POST',

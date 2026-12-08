@@ -153,11 +153,15 @@ export default function Dashboard({ navigate }: DashboardProps) {
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0)
   const billingCycleLabel = `${now.toLocaleDateString('en-US', { month: 'long' })} 1 - ${monthEnd.getDate()}, ${now.getFullYear()}`
   const cycleRecords = records.filter(record => {
-    if (!record.isPaid) return true
-    if (!record.dueDate) return false
+    if (!record.dueDate) return !record.isPaid
 
     const due = new Date(record.dueDate)
-    return due.getFullYear() === now.getFullYear() && due.getMonth() === now.getMonth()
+    const dueKey = due.getFullYear() * 12 + due.getMonth()
+    const nowKey = now.getFullYear() * 12 + now.getMonth()
+
+    if (record.isPaid) return dueKey === nowKey
+
+    return dueKey <= nowKey
   })
 
   const cycleAmount = (record: { amount: number; classification?: string; occurrenceAmount?: number | null }) =>

@@ -27,7 +27,7 @@ export default function Finances({ navigate }: FinancesProps) {
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [sortBy, setSortBy] = useState('due_unsettled_first')
-  const [statusFilter, setStatusFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState('unpaid')
   const searchInputRef = useRef<HTMLInputElement>(null)
   
   const sortLabel = (v: string) => 

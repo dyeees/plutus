@@ -55,6 +55,7 @@ loansRouter.get('/', async (req, res) => {
           'reference', ph.reference_number,
           'note', ph.notes,
           'receiptPublicId', ph.cloudinary_public_id,
+          'installmentId', ph.loan_installment_id,
           'installmentNumber', paid_li.installment_number
         ) ORDER BY ph.payment_date, ph.id) AS history
         FROM payment_history ph
@@ -83,6 +84,7 @@ loansRouter.get('/', async (req, res) => {
         paymentHistory: history.map((item: any) => ({
           id: item.id,
           date: item.date,
+          installmentId: item.installmentId,
           status: item.installmentNumber && loan.installmentCount
             ? `Installment ${item.installmentNumber} of ${loan.installmentCount}`
             : 'Settled',
@@ -131,6 +133,7 @@ loansRouter.get('/:loanId/payments', async (req, res) => {
         ph.reference_number AS "referenceNumber",
         ph.notes,
         ph.cloudinary_public_id AS "receiptPublicId",
+        ph.loan_installment_id AS "installmentId",
         paid_li.installment_number AS "installmentNumber",
         l.installment_count AS "installmentCount"
       FROM payment_history ph
@@ -156,6 +159,7 @@ loansRouter.get('/:loanId/payments', async (req, res) => {
         receiptUrl: row.receiptPublicId
           ? getReceiptImageUrl(row.receiptPublicId)
           : null,
+        installmentId: row.installmentId,
         installmentNumber: row.installmentNumber,
       })),
     })

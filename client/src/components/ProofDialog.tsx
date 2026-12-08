@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
-import { X, ShieldCheck, Paperclip, AlertCircle, Pencil } from 'lucide-react'
+import { X, ShieldCheck, Paperclip, AlertCircle, Pencil, Trash2 } from 'lucide-react'
 
 import Dropdown from './Dropdown'
 import type { PaymentProof } from '../lib/payment'
@@ -18,6 +18,7 @@ type ProofDialogProps = {
   initialProof?: InitialProof
   onClose: () => void
   onConfirm: (proof: PaymentProof) => void
+  onDelete?: () => void
   isSubmitting?: boolean
 }
 
@@ -44,6 +45,7 @@ export default function ProofDialog ({
   initialProof,
   onClose,
   onConfirm,
+  onDelete,
   isSubmitting = false,
 }: ProofDialogProps) {
   const [method, setMethod] = useState('Not recorded')
@@ -246,12 +248,24 @@ export default function ProofDialog ({
         </div>
 
         <div className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2">
+          {readOnly && onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              disabled={isSubmitting}
+              className="font-mono text-xs font-semibold px-4 py-2 rounded-sm border border-[#C0392B] bg-[#C0392B] text-white hover:bg-[#A93226] transition-colors flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Delete
+            </button>
+          )}
+
           <div className="flex items-center gap-2 ml-auto">
             {readOnly ? (
               <button
                 type="button"
                 onClick={() => setEditing(true)}
-                className="font-mono text-xs font-semibold px-4 py-2 rounded-sm border border-[#C8860A]/40 bg-transparent text-[#C8860A] hover:bg-[#C8860A] hover:border-[#C8860A] hover:text-white transition-colors flex items-center gap-1.5"
+                className="font-mono text-xs font-semibold px-4 py-2 rounded-sm border border-[#C8860A] bg-[#C8860A] text-white hover:bg-[#B07609] transition-colors flex items-center gap-1.5"
               >
                 <Pencil className="w-3.5 h-3.5" />
                 Edit

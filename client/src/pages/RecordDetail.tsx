@@ -36,9 +36,13 @@ function getHistoryKey (record: any): string | null {
 
 function itemHasProof (item: PaymentHistoryItem): boolean {
   const proof = item.proof
-  return !!proof && !!(
-    proof.method || proof.reference || proof.note || proof.receiptData
-  )
+
+  if (!proof) return false
+
+  const method =
+    proof.method && proof.method !== 'Not recorded' ? proof.method : ''
+
+  return !!(method || proof.reference || proof.note || proof.receiptData)
 }
 
 export default function RecordDetail({ record, navigate, returnTo }: any) {
@@ -53,6 +57,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
   const [showProof, setShowProof] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [historyProof, setHistoryProof] = useState<PaymentHistoryItem | null>(null)
+  const [confirmDeletePayment, setConfirmDeletePayment] = useState(false)
   const [installments, setInstallments] = useState<any[] | null>(null)
   const [paymentHistory, setPaymentHistory] = useState<PaymentHistoryItem[]>(() => {
     if (Array.isArray(record?.paymentHistory)) {
@@ -240,6 +245,40 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
       setHistoryProof(null)
     } catch (error) {
       console.error('Failed to update payment proof:', error)
+    } finally {
+      setIsUpdating(false)
+    }
+  }
+
+  async function deleteHistoryPayment() {
+    if (!historyProof) return
+
+    try {
+      setIsUpdating(true)
+
+      if (record?.type === 'bill') {
+        await unpayBillOccurrence(record.id, record.occurrenceId)
+        setIsPaid(false)
+      } else {
+        const installmentId = historyProof.installmentId
+
+        if (!installmentId) {
+          throw new Error('Missing installment ID.')
+        }
+
+        await unpayLoanInstallment(record.id, Number(installmentId))
+
+        if (Number(installmentId) === Number(record.installmentId)) {
+          setIsPaid(false)
+        }
+
+        await loadInstallments()
+      }
+
+      await loadPaymentHistory()
+      setHistoryProof(null)
+    } catch (error) {
+      console.error('Failed to delete payment record:', error)
     } finally {
       setIsUpdating(false)
     }
@@ -704,6 +743,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
         }
         onClose={() => setHistoryProof(null)}
         onConfirm={saveHistoryProof}
+        onDelete={() => setConfirmDeletePayment(true)}
         isSubmitting={isUpdating}
       />
 
@@ -721,6 +761,23 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
         onConfirm={async () => {
           await handleRemove()
           setShowDeleteConfirm(false)
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmDeletePayment}
+        title="Delete payment record"
+        message={
+          record?.type === 'loan'
+            ? 'Delete this payment record? The installment will be marked unpaid. This cannot be undone.'
+            : 'Delete this payment record? The occurrence will be marked unpaid. This cannot be undone.'
+        }
+        confirmLabel="Delete payment"
+        isSubmitting={isUpdating}
+        onCancel={() => setConfirmDeletePayment(false)}
+        onConfirm={async () => {
+          await deleteHistoryPayment()
+          setConfirmDeletePayment(false)
         }}
       />
     </div>

@@ -5,29 +5,31 @@ import {
 } from "lucide-react"
 
 import { formatMoney, formatCategory, formatLongDate, getRecordStatus, formatAmount } from '../lib/format'
-import type { PaymentProof } from '../lib/payment'
+import type { PaymentHistoryItem, PaymentProof } from '../lib/payment'
 import ProofDialog from '../components/ProofDialog'
-import { payBillOccurrence, unpayBillOccurrence, deleteBillOccurrence, deleteBill } from '../services/bills'
+import { payBillOccurrence, unpayBillOccurrence, deleteBillOccurrence, deleteBill, getBillPayment } from '../services/bills'
 import {
   payLoanInstallment,
   unpayLoanInstallment,
   getLoanInstallments,
+  getLoanPayment,
   deleteLoan,
 } from '../services/loans'
 
-type PaymentHistoryItem = {
-  id: number | string
-  date: string
-  status?: string
-  amount: number
-  proof?: {
-    method?: string
-    reference?: string
-    note?: string
-    receiptData?: string
-    receiptType?: string
-    receiptName?: string
+const paymentHistoryCache = new Map<string, PaymentHistoryItem[]>()
+
+function getHistoryKey (record: any): string | null {
+  if (!record?.id) return null
+
+  if (record.type === 'bill' && record.occurrenceId) {
+    return `bill-${record.id}-${record.occurrenceId}`
   }
+
+  if (record.type === 'loan' && record.installmentId) {
+    return `loan-${record.id}-${record.installmentId}`
+  }
+
+  return null
 }
 
 export default function RecordDetail({ record, navigate, returnTo }: any) {
@@ -38,8 +40,21 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
   const [isUpdating, setIsUpdating] = useState(false)
   const [showProof, setShowProof] = useState(false)
   const [installments, setInstallments] = useState<any[] | null>(null)
+  const [paymentHistory, setPaymentHistory] = useState<PaymentHistoryItem[]>(() => {
+    if (Array.isArray(record?.paymentHistory)) {
+      return record.paymentHistory as PaymentHistoryItem[]
+    }
+
+    const key = getHistoryKey(record)
+    return key ? paymentHistoryCache.get(key) ?? [] : []
+  })
+  const [isLoadingHistory, setIsLoadingHistory] = useState(() => {
+    if (Array.isArray(record?.paymentHistory)) return false
+
+    const key = getHistoryKey(record)
+    return key ? !paymentHistoryCache.has(key) : false
+  })
   const status = getRecordStatus(record?.dueDate, isPaid)
-  const paymentHistory = (record?.paymentHistory as PaymentHistoryItem[] | undefined) ?? []
 
   const loadInstallments = useCallback(async () => {
     if (record?.type !== 'loan' || !record?.id) return
@@ -51,9 +66,55 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
     }
   }, [record?.type, record?.id])
 
+  const loadPaymentHistory = useCallback(async () => {
+    const key = getHistoryKey(record)
+
+    if (!key) {
+      setPaymentHistory([])
+      setIsLoadingHistory(false)
+      return
+    }
+
+    const prefetched = Array.isArray(record?.paymentHistory)
+      ? record.paymentHistory as PaymentHistoryItem[]
+      : null
+
+    if (prefetched && !paymentHistoryCache.has(key)) {
+      paymentHistoryCache.set(key, prefetched)
+    }
+
+    const cached = prefetched ?? paymentHistoryCache.get(key)
+    if (cached) {
+      setPaymentHistory(cached)
+    }
+    setIsLoadingHistory(!cached)
+
+    try {
+      let item: PaymentHistoryItem | null = null
+
+      if (record.type === 'bill') {
+        item = await getBillPayment(record.id, record.occurrenceId)
+      } else if (record.type === 'loan') {
+        item = await getLoanPayment(record.id, record.installmentId)
+      }
+
+      const next = item ? [item] : []
+      paymentHistoryCache.set(key, next)
+      setPaymentHistory(next)
+    } catch (error) {
+      console.error('Failed to load payment history:', error)
+    } finally {
+      setIsLoadingHistory(false)
+    }
+  }, [record?.type, record?.id, record?.occurrenceId, record?.installmentId])
+
   useEffect(() => {
     loadInstallments()
   }, [loadInstallments])
+
+  useEffect(() => {
+    loadPaymentHistory()
+  }, [loadPaymentHistory])
 
   const summary = installments?.[0]
 
@@ -83,7 +144,28 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
       }
 
       setIsPaid(nextStatus)
+
+      if (nextStatus && proof) {
+        const key = getHistoryKey(record)
+        if (key) {
+          const optimistic: PaymentHistoryItem = {
+            id: `pending-${Date.now()}`,
+            date: new Date().toISOString(),
+            status: 'Settled',
+            amount: Number(record.amount || 0),
+            proof: {
+              method: proof.method,
+              reference: proof.reference || undefined,
+              note: proof.note || undefined,
+            },
+          }
+          paymentHistoryCache.set(key, [optimistic])
+          setPaymentHistory([optimistic])
+        }
+      }
+
       await loadInstallments()
+      await loadPaymentHistory()
     } catch (error) {
       console.error('Failed to toggle status:', error)
     } finally {
@@ -432,11 +514,15 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
             </p>
           </div>
           <span className="font-mono text-[10px] uppercase text-[#7A9488]">
-            {paymentHistory.length} Records
+            {isLoadingHistory ? 'Loading…' : `${paymentHistory.length} Records`}
           </span>
         </div>
 
-        {paymentHistory.length === 0 ? (
+        {isLoadingHistory ? (
+          <div className="p-8 text-center text-xs font-mono text-[#7A9488] animate-pulse">
+            Loading payment history...
+          </div>
+        ) : paymentHistory.length === 0 ? (
           <div className="p-8 text-center text-xs font-mono text-[#4A6358]">
             No historical settlements recorded yet. When marked as paid, transactions will appear here.
           </div>
@@ -511,26 +597,15 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
                       </span>
                     )}
                     {proof.receiptData && (
-                      proof.receiptType?.startsWith('image/') ? (
-                        <a
-                          href={proof.receiptData}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex items-center gap-1 text-[#2E7D52] underline decoration-dotted underline-offset-2 hover:text-[#256645]"
-                        >
-                          <Paperclip className="w-3 h-3" />
-                          Receipt
-                        </a>
-                      ) : (
-                        <a
-                          href={proof.receiptData}
-                          download={proof.receiptName || 'receipt.pdf'}
-                          className="flex items-center gap-1 text-[#2E7D52] underline decoration-dotted underline-offset-2 hover:text-[#256645]"
-                        >
-                          <FileText className="w-3 h-3" />
-                          {proof.receiptName || 'Receipt PDF'}
-                        </a>
-                      )
+                      <a
+                        href={proof.receiptData}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-1 text-[#2E7D52] underline decoration-dotted underline-offset-2 hover:text-[#256645]"
+                      >
+                        <Paperclip className="w-3 h-3" />
+                        Receipt
+                      </a>
                     )}
                     {proof.note && (
                       <span className="basis-full text-[#4A6358] whitespace-pre-line leading-relaxed">

@@ -31,14 +31,56 @@ billsRouter.get('/', async (req, res) => {
         COALESCE(bo.status, 'pending') AS status,
         bo.paid_at AS "paidAt",
         bo.id AS "occurrenceId",
-        bo.occurrence_number AS "occurrenceNumber"
+        bo.occurrence_number AS "occurrenceNumber",
+        ph.id AS "paymentId",
+        ph.payment_date AS "paymentDate",
+        ph.amount_paid AS "paymentAmount",
+        ph.payment_method AS "paymentMethod",
+        ph.reference_number AS "paymentReference",
+        ph.notes AS "paymentNotes",
+        ph.cloudinary_public_id AS "paymentReceiptId"
       FROM bills b
       LEFT JOIN bill_occurrences bo ON bo.bill_id = b.id
+      LEFT JOIN payment_history ph ON ph.bill_occurrence_id = bo.id
       WHERE b.user_id = $1
       ORDER BY COALESCE(bo.due_date, b.due_date) DESC, b.id DESC`,
       [req.session.user.id],
     )
-    res.json(result.rows)
+
+    res.json(result.rows.map(row => {
+      const {
+        paymentId,
+        paymentDate,
+        paymentAmount,
+        paymentMethod,
+        paymentReference,
+        paymentNotes,
+        paymentReceiptId,
+        ...bill
+      } = row
+
+      return {
+        ...bill,
+        paymentHistory: paymentId
+          ? [{
+              id: paymentId,
+              date: paymentDate,
+              status: 'Settled',
+              amount: Number(paymentAmount),
+              proof: {
+                method: paymentMethod || undefined,
+                reference: paymentReference || undefined,
+                note: paymentNotes || undefined,
+                receiptData: paymentReceiptId
+                  ? getReceiptImageUrl(paymentReceiptId)
+                  : undefined,
+                receiptType: paymentReceiptId ? 'image/jpeg' : undefined,
+                receiptName: paymentReceiptId ? 'Receipt image' : undefined,
+              },
+            }]
+          : [],
+      }
+    }))
   } catch (error) {
     console.error(error)
     res.status(500).json({

@@ -42,34 +42,34 @@ loansRouter.get('/', async (req, res) => {
         li.due_date AS "dueDate",
         li.amount_due AS "amountDue",
         li.paid_at AS "paidAt",
-        ph.id AS "paymentId",
-        ph.payment_date AS "paymentDate",
-        ph.amount_paid AS "paymentAmount",
-        ph.payment_method AS "paymentMethod",
-        ph.reference_number AS "paymentReference",
-        ph.notes AS "paymentNotes",
-        ph.cloudinary_public_id AS "paymentReceiptId"
+        pay.history AS "paymentHistoryRaw"
       FROM loans l
       LEFT JOIN loan_installments li
         ON li.loan_id = l.id
-      LEFT JOIN payment_history ph
-        ON ph.loan_installment_id = li.id
+      LEFT JOIN LATERAL (
+        SELECT json_agg(json_build_object(
+          'id', ph.id,
+          'date', ph.payment_date,
+          'amount', ph.amount_paid,
+          'method', ph.payment_method,
+          'reference', ph.reference_number,
+          'note', ph.notes,
+          'receiptPublicId', ph.cloudinary_public_id,
+          'installmentNumber', paid_li.installment_number
+        ) ORDER BY ph.payment_date, ph.id) AS history
+        FROM payment_history ph
+        INNER JOIN loan_installments paid_li
+          ON paid_li.id = ph.loan_installment_id
+        WHERE paid_li.loan_id = l.id
+      ) pay ON TRUE
       WHERE l.user_id = $1
       ORDER BY l.id DESC`,
       [req.session.user.id],
     )
 
-    res.json(rows.map(row => {
-      const {
-        paymentId,
-        paymentDate,
-        paymentAmount,
-        paymentMethod,
-        paymentReference,
-        paymentNotes,
-        paymentReceiptId,
-        ...loan
-      } = row as any
+    res.json(rows.map((row: any) => {
+      const { paymentHistoryRaw, ...loan } = row
+      const history = Array.isArray(paymentHistoryRaw) ? paymentHistoryRaw : []
 
       return {
         ...loan,
@@ -80,26 +80,24 @@ loansRouter.get('/', async (req, res) => {
           0,
         ),
         dueDate: loan.dueDate || loan.firstDueDate,
-        paymentHistory: paymentId
-          ? [{
-              id: paymentId,
-              date: paymentDate,
-              status: loan.installmentNumber && loan.installmentCount
-                ? `Installment ${loan.installmentNumber} of ${loan.installmentCount}`
-                : 'Settled',
-              amount: Number(paymentAmount),
-              proof: {
-                method: paymentMethod || undefined,
-                reference: paymentReference || undefined,
-                note: paymentNotes || undefined,
-                receiptData: paymentReceiptId
-                  ? getReceiptImageUrl(paymentReceiptId)
-                  : undefined,
-                receiptType: paymentReceiptId ? 'image/jpeg' : undefined,
-                receiptName: paymentReceiptId ? 'Receipt image' : undefined,
-              },
-            }]
-          : [],
+        paymentHistory: history.map((item: any) => ({
+          id: item.id,
+          date: item.date,
+          status: item.installmentNumber && loan.installmentCount
+            ? `Installment ${item.installmentNumber} of ${loan.installmentCount}`
+            : 'Settled',
+          amount: Number(item.amount),
+          proof: {
+            method: item.method || undefined,
+            reference: item.reference || undefined,
+            note: item.note || undefined,
+            receiptData: item.receiptPublicId
+              ? getReceiptImageUrl(item.receiptPublicId)
+              : undefined,
+            receiptType: item.receiptPublicId ? 'image/jpeg' : undefined,
+            receiptName: item.receiptPublicId ? 'Receipt image' : undefined,
+          },
+        })),
       }
     }))
   } catch (error) {
@@ -107,6 +105,63 @@ loansRouter.get('/', async (req, res) => {
     res.status(500).json({
       error: 'Internal server error',
     })
+  }
+})
+
+loansRouter.get('/:loanId/payments', async (req, res) => {
+  if (!req.session.user) {
+    res.status(401).json({ error: 'Not authenticated.' })
+    return
+  }
+
+  const loanId = Number(req.params.loanId)
+
+  if (!Number.isInteger(loanId) || loanId <= 0) {
+    res.status(400).json({ error: 'Invalid loan ID.' })
+    return
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT
+        ph.id,
+        ph.payment_date AS "paymentDate",
+        ph.amount_paid AS "amountPaid",
+        ph.payment_method AS "paymentMethod",
+        ph.reference_number AS "referenceNumber",
+        ph.notes,
+        ph.cloudinary_public_id AS "receiptPublicId",
+        paid_li.installment_number AS "installmentNumber",
+        l.installment_count AS "installmentCount"
+      FROM payment_history ph
+      INNER JOIN loan_installments paid_li
+        ON paid_li.id = ph.loan_installment_id
+      INNER JOIN loans l
+        ON l.id = paid_li.loan_id
+      WHERE paid_li.loan_id = $1
+        AND l.user_id = $2
+      ORDER BY ph.payment_date ASC, ph.id ASC`,
+      [loanId, req.session.user.id],
+    )
+
+    res.json({
+      installmentCount: result.rows[0]?.installmentCount ?? null,
+      payments: result.rows.map(row => ({
+        id: row.id,
+        paymentDate: row.paymentDate,
+        amountPaid: row.amountPaid,
+        paymentMethod: row.paymentMethod,
+        referenceNumber: row.referenceNumber,
+        notes: row.notes,
+        receiptUrl: row.receiptPublicId
+          ? getReceiptImageUrl(row.receiptPublicId)
+          : null,
+        installmentNumber: row.installmentNumber,
+      })),
+    })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ error: 'Internal server error' })
   }
 })
 

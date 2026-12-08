@@ -91,33 +91,30 @@ export async function payLoanInstallment(
   return result
 }
 
-export async function getLoanPayment(
+export async function getLoanPayments(
   loanId: number,
-  installmentId: number,
-): Promise<PaymentHistoryItem | null> {
-  const response = await fetch(
-    `/api/loans/${loanId}/installments/${installmentId}/payment`,
-    { credentials: 'include' },
-  )
+): Promise<PaymentHistoryItem[]> {
+  const response = await fetch(`/api/loans/${loanId}/payments`, {
+    credentials: 'include',
+  })
   const result = await response.json()
 
   if (!response.ok) {
     throw new Error(result.error || 'Failed to load payment history.')
   }
 
-  const payment = result.payment as (PaymentRecord & {
+  const installmentCount = result.installmentCount as number | string | null
+
+  return (result.payments ?? []).map((payment: PaymentRecord & {
     installmentNumber?: number | string | null
-    installmentCount?: number | string | null
-  }) | null
+  }) => {
+    const status =
+      payment.installmentNumber && installmentCount
+        ? `Installment ${payment.installmentNumber} of ${installmentCount}`
+        : 'Settled'
 
-  if (!payment) return null
-
-  const status =
-    payment.installmentNumber && payment.installmentCount
-      ? `Installment ${payment.installmentNumber} of ${payment.installmentCount}`
-      : 'Settled'
-
-  return toPaymentHistoryItem({ ...payment, status })
+    return toPaymentHistoryItem({ ...payment, status })
+  })
 }
 
 export async function unpayLoanInstallment(loanId: number, installmentId: number) {

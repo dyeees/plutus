@@ -7,12 +7,13 @@ import {
 import { formatMoney, formatCategory, formatLongDate, getRecordStatus, formatAmount } from '../lib/format'
 import type { PaymentHistoryItem, PaymentProof } from '../lib/payment'
 import ProofDialog from '../components/ProofDialog'
+import ConfirmDialog from '../components/ConfirmDialog'
 import { payBillOccurrence, unpayBillOccurrence, deleteBillOccurrence, deleteBill, getBillPayment } from '../services/bills'
 import {
   payLoanInstallment,
   unpayLoanInstallment,
   getLoanInstallments,
-  getLoanPayment,
+  getLoanPayments,
   deleteLoan,
 } from '../services/loans'
 
@@ -25,8 +26,8 @@ function getHistoryKey (record: any): string | null {
     return `bill-${record.id}-${record.occurrenceId}`
   }
 
-  if (record.type === 'loan' && record.installmentId) {
-    return `loan-${record.id}-${record.installmentId}`
+  if (record.type === 'loan' && record.id) {
+    return `loan-${record.id}`
   }
 
   return null
@@ -42,6 +43,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
   const [isPaid, setIsPaid] = useState(record?.status === 'paid' || Boolean(record?.isPaid))
   const [isUpdating, setIsUpdating] = useState(false)
   const [showProof, setShowProof] = useState(false)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [installments, setInstallments] = useState<any[] | null>(null)
   const [paymentHistory, setPaymentHistory] = useState<PaymentHistoryItem[]>(() => {
     if (Array.isArray(record?.paymentHistory)) {
@@ -93,15 +95,15 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
     setIsLoadingHistory(!cached)
 
     try {
-      let item: PaymentHistoryItem | null = null
+      let next: PaymentHistoryItem[] = []
 
       if (record.type === 'bill') {
-        item = await getBillPayment(record.id, record.occurrenceId)
+        const item = await getBillPayment(record.id, record.occurrenceId)
+        next = item ? [item] : []
       } else if (record.type === 'loan') {
-        item = await getLoanPayment(record.id, record.installmentId)
+        next = await getLoanPayments(record.id)
       }
 
-      const next = item ? [item] : []
       paymentHistoryCache.set(key, next)
       setPaymentHistory(next)
     } catch (error) {
@@ -164,8 +166,17 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
               note: proof.note || undefined,
             },
           }
-          paymentHistoryCache.set(key, [optimistic])
-          setPaymentHistory([optimistic])
+          const nextHistory = record.type === 'loan'
+            ? [
+                ...paymentHistory.filter(
+                  item => !String(item.id).startsWith('pending-'),
+                ),
+                optimistic,
+              ]
+            : [optimistic]
+
+          paymentHistoryCache.set(key, nextHistory)
+          setPaymentHistory(nextHistory)
         }
       }
 
@@ -194,9 +205,6 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
 
   async function handleRemove() {
     const isLoan = record?.type === 'loan'
-    const label = isLoan ? 'loan' : 'occurrence'
-
-    if (!window.confirm(`Delete this ${label}? This cannot be undone.`)) return
 
     try {
       setIsUpdating(true)
@@ -251,7 +259,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
           {!isPaid && (
             <button
               type="button"
-              onClick={handleRemove}
+              onClick={() => setShowDeleteConfirm(true)}
               disabled={isUpdating}
               className="text-xs font-mono text-[#C0392B] hover:text-white px-3 py-1.5 rounded-sm border border-[#C0392B]/30 bg-[#C0392B]/8 hover:bg-[#C0392B] flex items-center gap-1.5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
@@ -632,6 +640,23 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
         onClose={() => setShowProof(false)}
         onConfirm={confirmTogglePaid}
         isSubmitting={isUpdating}
+      />
+
+      <ConfirmDialog
+        open={showDeleteConfirm}
+        title={record?.type === 'loan' ? 'Delete loan' : 'Delete occurrence'}
+        message={
+          record?.type === 'loan'
+            ? `Delete "${record?.name}" and all its installments? This cannot be undone.`
+            : `Delete "${record?.name}"? This cannot be undone.`
+        }
+        confirmLabel={record?.type === 'loan' ? 'Delete loan' : 'Delete occurrence'}
+        isSubmitting={isUpdating}
+        onCancel={() => setShowDeleteConfirm(false)}
+        onConfirm={async () => {
+          await handleRemove()
+          setShowDeleteConfirm(false)
+        }}
       />
     </div>
   )

@@ -8,12 +8,13 @@ import { formatMoney, formatCategory, formatLongDate, getRecordStatus, formatAmo
 import type { PaymentHistoryItem, PaymentProof } from '../lib/payment'
 import ProofDialog from '../components/ProofDialog'
 import ConfirmDialog from '../components/ConfirmDialog'
-import { payBillOccurrence, unpayBillOccurrence, deleteBillOccurrence, deleteBill, getBillPayment } from '../services/bills'
+import { payBillOccurrence, unpayBillOccurrence, deleteBillOccurrence, deleteBill, getBillPayment, updateBillPayment } from '../services/bills'
 import {
   payLoanInstallment,
   unpayLoanInstallment,
   getLoanInstallments,
   getLoanPayments,
+  updateLoanPayment,
   deleteLoan,
 } from '../services/loans'
 
@@ -33,6 +34,13 @@ function getHistoryKey (record: any): string | null {
   return null
 }
 
+function itemHasProof (item: PaymentHistoryItem): boolean {
+  const proof = item.proof
+  return !!proof && !!(
+    proof.method || proof.reference || proof.note || proof.receiptData
+  )
+}
+
 export default function RecordDetail({ record, navigate, returnTo }: any) {
   const classification =
     record?.classification || (record?.type === 'loan' ? 'Loans' : 'Housing')
@@ -44,6 +52,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
   const [isUpdating, setIsUpdating] = useState(false)
   const [showProof, setShowProof] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [historyProof, setHistoryProof] = useState<PaymentHistoryItem | null>(null)
   const [installments, setInstallments] = useState<any[] | null>(null)
   const [paymentHistory, setPaymentHistory] = useState<PaymentHistoryItem[]>(() => {
     if (Array.isArray(record?.paymentHistory)) {
@@ -203,6 +212,39 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
     setShowProof(false)
   }
 
+  async function saveHistoryProof(proof: PaymentProof) {
+    if (!historyProof) return
+
+    try {
+      setIsUpdating(true)
+
+      const updated = record?.type === 'bill'
+        ? await updateBillPayment(Number(historyProof.id), proof)
+        : await updateLoanPayment(Number(historyProof.id), proof)
+
+      const merged: PaymentHistoryItem = {
+        ...updated,
+        id: historyProof.id,
+        date: historyProof.date,
+        status: historyProof.status,
+        amount: historyProof.amount,
+      }
+
+      const key = getHistoryKey(record)
+      const next = paymentHistory.map(item =>
+        item.id === historyProof.id ? merged : item,
+      )
+
+      if (key) paymentHistoryCache.set(key, next)
+      setPaymentHistory(next)
+      setHistoryProof(null)
+    } catch (error) {
+      console.error('Failed to update payment proof:', error)
+    } finally {
+      setIsUpdating(false)
+    }
+  }
+
   async function handleRemove() {
     const isLoan = record?.type === 'loan'
 
@@ -250,7 +292,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
           {!isPaid && (
             <button
               onClick={() => navigate('edit-record', { record, returnTo: 'record-detail' })}
-              className="text-xs font-mono text-[#1E2D26] hover:text-[#C8860A] px-3 py-1.5 rounded-sm border border-black/10 bg-[#EFECE4] hover:bg-[#E8E4DA] flex items-center gap-1.5 transition-colors"
+              className="text-xs font-mono text-[#1E2D26] hover:text-[#C8860A] px-3 py-1.5 rounded-sm border border-black/10  hover:bg-[#E8E4DA] flex items-center gap-1.5 transition-colors"
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span>Edit Entry</span>
@@ -549,7 +591,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
           
           {paymentHistory.map(item => {
             const proof = item.proof
-            const hasProof = !!proof && !!(proof.method || proof.reference || proof.note || proof.receiptData)
+            const hasProof = itemHasProof(item)
             const historyDate = new Date(item.date)
             const stamp = {
               day: historyDate.toLocaleDateString('en-US', { day: '2-digit' }),
@@ -588,6 +630,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
                     </div>
                     <button
                       type="button"
+                      onClick={() => setHistoryProof(item)}
                       className="text-[10px] text-[#4A6358] hover:text-[#2E7D52] underline decoration-dotted underline-offset-2 transition-colors"
                     >
                       {hasProof ? 'View proof' : 'Attach proof'}
@@ -595,7 +638,7 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
                   </div>
                 </div>
 
-                {hasProof && (
+                {hasProof && proof && (
                   <div className="mt-2 ml-17 sm:ml-19 pl-3 border-l border-[#2E7D52]/30 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-[#4A6358]">
                     {proof.method && (
                       <span className="flex items-center gap-1">
@@ -639,6 +682,28 @@ export default function RecordDetail({ record, navigate, returnTo }: any) {
         recordName={record?.name}
         onClose={() => setShowProof(false)}
         onConfirm={confirmTogglePaid}
+        isSubmitting={isUpdating}
+      />
+
+      <ProofDialog
+        open={Boolean(historyProof)}
+        mode={
+          historyProof
+            ? itemHasProof(historyProof) ? 'view' : 'edit'
+            : undefined
+        }
+        initialProof={
+          historyProof
+            ? {
+                method: historyProof.proof?.method,
+                reference: historyProof.proof?.reference,
+                note: historyProof.proof?.note,
+                receiptUrl: historyProof.proof?.receiptData,
+              }
+            : undefined
+        }
+        onClose={() => setHistoryProof(null)}
+        onConfirm={saveHistoryProof}
         isSubmitting={isUpdating}
       />
 

@@ -1,10 +1,15 @@
+import { useEffect, useState } from 'react'
 import {
   LayoutDashboard,
   Receipt,
   CalendarDays,
   Sliders,
   Plus,
+  AlertTriangle,
 } from 'lucide-react'
+
+import { isAmountUnset } from '../lib/format'
+import { RECORDS_CHANGED_EVENT } from '../lib/records'
 
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -15,7 +20,7 @@ const NAV_ITEMS = [
 
 type SidebarProps = {
   activeTab: string
-  navigate: (screen: string) => void
+  navigate: (screen: string, params?: { returnTo?: string; record?: any }) => void
   user: {
     name: string
     email: string
@@ -24,7 +29,76 @@ type SidebarProps = {
   isLoggingOut: boolean
 }
 
+const isPaid = (bill: any) => bill.status === 'paid'
+
 function Sidebar({ activeTab, navigate, }: SidebarProps) {
+  const [bills, setBills] = useState<any[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadBills () {
+      try {
+        const response = await fetch('/api/bills', { credentials: 'include' })
+
+        if (!response.ok) return
+
+        const data = await response.json()
+
+        if (!cancelled && Array.isArray(data)) {
+          setBills(data)
+        }
+      } catch (error) {
+        console.error('Sidebar bills fetch failed:', error)
+      }
+    }
+
+    loadBills()
+
+    function handleRecordsChanged () {
+      loadBills()
+    }
+
+    window.addEventListener(RECORDS_CHANGED_EVENT, handleRecordsChanged)
+
+    return () => {
+      cancelled = true
+      window.removeEventListener(RECORDS_CHANGED_EVENT, handleRecordsChanged)
+    }
+  }, [activeTab])
+
+  const now = new Date()
+  const monthLabel = now
+    .toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    .toUpperCase()
+
+  const unsetBills = bills.filter(
+    bill => !isPaid(bill) && isAmountUnset(bill.classification, bill.occurrenceAmount),
+  )
+
+  const nextUnsetBill = [...unsetBills].sort((a, b) =>
+    String(a.dueDate || '').localeCompare(String(b.dueDate || '')),
+  )[0]
+
+  const daysUntilDue = nextUnsetBill?.dueDate
+    ? Math.ceil(
+        (new Date(nextUnsetBill.dueDate).getTime() -
+          new Date(new Date().setHours(0, 0, 0, 0)).getTime()) /
+          (1000 * 60 * 60 * 24),
+      )
+    : null
+
+  const dueLabel =
+    daysUntilDue === null
+      ? 'Due date not set.'
+      : daysUntilDue < 0
+        ? `Overdue by ${Math.abs(daysUntilDue)} ${Math.abs(daysUntilDue) === 1 ? 'day' : 'days'}.`
+        : daysUntilDue === 0
+          ? 'Due today.'
+          : daysUntilDue === 1
+            ? 'Due tomorrow.'
+            : `Due in ${daysUntilDue} days.`
+
   return (
     <aside className="hidden md:flex flex-col w-64 bg-[#386D59] border-r border-black/10 p-5 shrink-0 justify-between">
       <div className="space-y-6">
@@ -81,11 +155,52 @@ function Sidebar({ activeTab, navigate, }: SidebarProps) {
             )
           })}
         </nav>
+      </div>
 
-        {/* Sidebar Footer */}
-        {/*<div className="pt-4 border-t border-white/15 space-y-3 px-1">
-          
-        </div>   */}    
+      {/* Sidebar Footer */}
+      <div className="pt-4 border-t border-white/15 space-y-3 px-1">
+        {unsetBills.length > 0 && (
+          <div className="p-2.5 bg-[#c03a2baf] border border-[#A93226] rounded-sm space-y-1.5">
+            <div className="flex items-center justify-between text-[10px] font-mono">
+              <span className="text-white font-semibold flex items-center gap-1.5 uppercase tracking-wider">
+                <AlertTriangle className="w-3 h-3" />
+                Amount missing
+              </span>
+              <span className="text-white font-semibold">
+                {unsetBills.length} {unsetBills.length === 1 ? 'bill' : 'bills'}
+              </span>
+            </div>
+            <p className="font-mono text-[11px] leading-snug text-white">
+              {unsetBills.map((bill, index) => (
+                <span key={`${bill.id}-${bill.occurrenceId ?? 'none'}`}>
+                  <button
+                    type="button"
+                    onClick={() => navigate('record-detail', {
+                      record: { ...bill, type: 'bill' },
+                      returnTo: activeTab,
+                    })}
+                    className="underline decoration-dotted underline-offset-2 text-white font-medium hover:decoration-solid transition-colors"
+                  >
+                    {bill.name}
+                  </button>
+                  {index < unsetBills.length - 1 ? ', ' : ''}
+                </span>
+              ))}
+              {unsetBills.length === 1 ? ' has' : ' have'} no amount set.
+            </p>
+            <p className="font-mono text-[10px] leading-snug text-[#FFD9D2]">
+              {dueLabel}
+            </p>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between text-[10px] font-mono text-[#A8CABD]">
+          <span>{monthLabel}</span>
+          <span className="text-[#6FD4A4] flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#6FD4A4] animate-pulse" />
+            CLOUD SYNC
+          </span>
+        </div>
       </div>
     </aside>
   )

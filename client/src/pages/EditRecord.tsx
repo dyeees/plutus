@@ -4,8 +4,8 @@ import { ArrowLeft, Receipt, Landmark, Calculator, Check, Lock } from 'lucide-re
 import Dropdown from '../components/Dropdown'
 import { CLASSIFICATIONS } from './RecordForm'
 import { formatMoney, isAmountUnset } from '../lib/format'
-import { updateBill } from '../services/bills'
-import { updateLoan } from '../services/loans'
+import { updateBill, getBills } from '../services/bills'
+import { updateLoan, getLoans } from '../services/loans'
 
 type EditRecordProps = {
   record: any
@@ -141,29 +141,53 @@ export default function EditRecord({ record, onCancel, onSaved }: EditRecordProp
             notes,
           }
         
-        if (isLoan) {
-          await updateLoan(record.id, {
-            name: name.trim(),
-            loanAmount: Number(loanAmount),
-            interestRate: Number(interestRate),
-            durationMonths: Number(durationMonths),
-            dueDate,
-            recurrence,
-            notes,
-          })
-        } else {
-          await updateBill(record.id, {
-            name: name.trim(),
-            amount: Number(amount),
-            classification,
-            dueDate,
-            recurrence,
-            notes,
-          })
+      let savedRecord = updated
+
+      if (isLoan) {
+        await updateLoan(record.id, {
+          name: name.trim(),
+          loanAmount: Number(loanAmount),
+          interestRate: Number(interestRate),
+          durationMonths: Number(durationMonths),
+          dueDate,
+          recurrence,
+          notes,
+        })
+
+        try {
+          const freshLoans = await getLoans()
+          const fresh = freshLoans.find(loan =>
+            loan.id === record.id &&
+            (record.installmentId ? loan.installmentId === record.installmentId : true),
+          )
+          if (fresh) savedRecord = { ...updated, ...fresh, type: 'loan' }
+        } catch (refreshError) {
+          console.error('Loan refresh after save failed:', refreshError)
         }
+      } else {
+        await updateBill(record.id, {
+          name: name.trim(),
+          amount: Number(amount),
+          classification,
+          dueDate,
+          recurrence,
+          notes,
+        })
+
+        try {
+          const freshBills = await getBills()
+          const fresh = freshBills.find(bill =>
+            bill.id === record.id &&
+            (record.occurrenceId ? bill.occurrenceId === record.occurrenceId : true),
+          )
+          if (fresh) savedRecord = { ...fresh, type: 'bill' }
+        } catch (refreshError) {
+          console.error('Bill refresh after save failed:', refreshError)
+        }
+      }
 
       if (onSaved) {
-        onSaved(updated)
+        onSaved(savedRecord)
       } else {
         onCancel()
       }

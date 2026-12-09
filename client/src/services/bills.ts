@@ -5,6 +5,7 @@ import {
   type PaymentProof,
   type PaymentRecord,
 } from '../lib/payment'
+import { notifyRecordsChanged } from '../lib/records'
 
 const API_URL = '/api'
 
@@ -69,6 +70,7 @@ export async function getBills() {
   }
 
   cachedBills = result
+  notifyRecordsChanged()
   return result
 }
 

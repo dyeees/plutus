@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Receipt, Plus, Check, ShieldCheck, ArrowUpRight } from "lucide-react";
+import { Receipt, Plus, Check, ShieldCheck, ArrowUpRight, AlertTriangle } from "lucide-react";
 
 import { getBills, payBillOccurrence, cachedBills } from '../services/bills'
 import { getLoans, payLoanInstallment, cachedLoans } from '../services/loans'
@@ -200,6 +200,34 @@ export default function Dashboard({ navigate }: DashboardProps) {
     return { label: `Due in ${diffDays}d`, isUrgent: false }
   })() : null
 
+  // Mirrors the Sidebar footer warning, shown on mobile where the sidebar is hidden.
+  const unsetBills = bills.filter(
+    bill => bill.status !== 'paid' && isAmountUnset(bill.classification, bill.occurrenceAmount),
+  )
+
+  const nextUnsetBill = [...unsetBills].sort((a, b) =>
+    String(a.dueDate || '').localeCompare(String(b.dueDate || '')),
+  )[0]
+
+  const daysUntilDue = nextUnsetBill?.dueDate
+    ? Math.ceil(
+        (new Date(nextUnsetBill.dueDate).getTime() -
+          new Date(new Date().setHours(0, 0, 0, 0)).getTime()) /
+          (1000 * 60 * 60 * 24),
+      )
+    : null
+
+  const dueLabel =
+    daysUntilDue === null
+      ? 'Due date not set.'
+      : daysUntilDue < 0
+        ? `Overdue by ${Math.abs(daysUntilDue)} ${Math.abs(daysUntilDue) === 1 ? 'day' : 'days'}.`
+        : daysUntilDue === 0
+          ? 'Due today.'
+          : daysUntilDue === 1
+            ? 'Due tomorrow.'
+            : `Due in ${daysUntilDue} days.`
+
   return (
     <div className="space-y-7">
       {/* Page Header */}
@@ -218,6 +246,39 @@ export default function Dashboard({ navigate }: DashboardProps) {
           </h2>
         </div>
       </div>
+
+      {/* Mobile-only amount warning: desktop shows it in the Sidebar footer */}
+      {!isLoading && !error && unsetBills.length > 0 && (
+        <div className="md:hidden p-3 bg-[#c03a2bdc] border border-[#a9312673] rounded-sm space-y-1.5">
+          <div className="flex items-center justify-between text-[10px] font-mono">
+            <span className="text-white font-semibold flex items-center gap-1.5 uppercase tracking-wider">
+              <AlertTriangle className="w-3 h-3" />
+              Amount missing
+            </span>
+          </div>
+          <p className="font-mono text-[11px] leading-snug text-white">
+            {unsetBills.map((bill, index) => (
+              <span key={`${bill.id}-${bill.occurrenceId ?? 'none'}`}>
+                <button
+                  type="button"
+                  onClick={() => navigate('record-detail', {
+                    record: { ...bill, type: 'bill' },
+                    returnTo: 'dashboard',
+                  })}
+                  className="underline decoration-dotted underline-offset-2 text-white font-medium hover:decoration-solid transition-colors"
+                >
+                  {bill.name}
+                </button>
+                {index < unsetBills.length - 1 ? ', ' : ''}
+              </span>
+            ))}
+            {unsetBills.length === 1 ? ' has' : ' have'} no amount set.
+          </p>
+          <p className="font-mono text-[10px] leading-snug text-[#FFD9D2]">
+            {dueLabel}
+          </p>
+        </div>
+      )}
 
       {isLoading && (<p className="text-xs font-mono text-[#4A6358]"> Loading records... </p>)}
       {!isLoading && error && (<p className="text-sm text-red-700"> {error} </p>)}

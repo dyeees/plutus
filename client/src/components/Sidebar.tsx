@@ -187,9 +187,6 @@ function Sidebar({ activeTab, currentScreen, navigate, }: SidebarProps) {
                 <AlertTriangle className="w-3 h-3" />
                 Amount missing
               </span>
-              <span className="text-white font-semibold">
-                {unsetBills.length} {unsetBills.length === 1 ? 'bill' : 'bills'}
-              </span>
             </div>
             <p className="font-mono text-[11px] leading-snug text-white">
               {unsetBills.map((bill, index) => (

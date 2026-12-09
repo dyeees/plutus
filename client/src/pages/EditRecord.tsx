@@ -3,7 +3,7 @@ import { ArrowLeft, Receipt, Landmark, Calculator, Check, Lock } from 'lucide-re
 
 import Dropdown from '../components/Dropdown'
 import { CLASSIFICATIONS } from './RecordForm'
-import { formatMoney } from '../lib/format'
+import { formatMoney, isAmountUnset } from '../lib/format'
 import { updateBill } from '../services/bills'
 import { updateLoan } from '../services/loans'
 
@@ -35,7 +35,11 @@ export default function EditRecord({ record, onCancel, onSaved }: EditRecordProp
 
   const [name, setName] = useState(record?.name ?? '')
   const [amount, setAmount] = useState(
-    record?.amount !== undefined && record?.amount !== null ? String(record.amount) : ''
+    !isLoan && isAmountUnset(record?.classification, record?.occurrenceAmount)
+      ? ''
+      : record?.amount !== undefined && record?.amount !== null
+        ? String(record.amount)
+        : ''
   )
   const [loanAmount, setLoanAmount] = useState(
     record?.principalAmount !== undefined && record?.principalAmount !== null

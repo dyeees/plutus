@@ -229,7 +229,6 @@ billsRouter.put('/:billId', async (req, res) => {
       `UPDATE bill_occurrences
       SET due_date = $1, amount_due = $2
       WHERE bill_id = $3
-        AND occurrence_number = 1
         AND status != 'paid'`,
       [dueDate, Number(amount), billId],
     )

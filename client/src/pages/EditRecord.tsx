@@ -128,6 +128,9 @@ export default function EditRecord({ record, onCancel, onSaved }: EditRecordProp
             ...record,
             name: name.trim(),
             amount: Number(amount),
+            // Keep the open occurrence in sync so the saved record no longer
+            // renders as "Not set" before the next bills refresh.
+            occurrenceAmount: record?.occurrenceId ? Number(amount) : record?.occurrenceAmount,
             classification,
             dueDate,
             recurrence,

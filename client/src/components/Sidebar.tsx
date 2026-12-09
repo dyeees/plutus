@@ -10,6 +10,7 @@ import {
 
 import { isAmountUnset } from '../lib/format'
 import { RECORDS_CHANGED_EVENT } from '../lib/records'
+import { cachedBills } from '../services/bills'
 
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -20,6 +21,7 @@ const NAV_ITEMS = [
 
 type SidebarProps = {
   activeTab: string
+  currentScreen: string
   navigate: (screen: string, params?: { returnTo?: string; record?: any }) => void
   user: {
     name: string
@@ -31,11 +33,17 @@ type SidebarProps = {
 
 const isPaid = (bill: any) => bill.status === 'paid'
 
-function Sidebar({ activeTab, navigate, }: SidebarProps) {
-  const [bills, setBills] = useState<any[]>([])
+function Sidebar({ activeTab, currentScreen, navigate, }: SidebarProps) {
+  const [bills, setBills] = useState<any[]>(() => cachedBills ?? [])
 
   useEffect(() => {
     let cancelled = false
+
+    function syncFromCache () {
+      if (Array.isArray(cachedBills)) {
+        setBills(cachedBills)
+      }
+    }
 
     async function loadBills () {
       try {
@@ -53,9 +61,22 @@ function Sidebar({ activeTab, navigate, }: SidebarProps) {
       }
     }
 
-    loadBills()
+    syncFromCache()
+
+    // Dashboard, Finances, Calendar already fetch bills. Wait for their result
+    // instead of firing a duplicate request on the remote database.
+    const pageFetchesBills = ['dashboard', 'finances', 'calendar'].includes(currentScreen)
+
+    if (!cachedBills && !pageFetchesBills) {
+      loadBills()
+    }
 
     function handleRecordsChanged () {
+      if (cachedBills) {
+        syncFromCache()
+        return
+      }
+
       loadBills()
     }
 
@@ -65,7 +86,7 @@ function Sidebar({ activeTab, navigate, }: SidebarProps) {
       cancelled = true
       window.removeEventListener(RECORDS_CHANGED_EVENT, handleRecordsChanged)
     }
-  }, [activeTab])
+  }, [currentScreen])
 
   const now = new Date()
   const monthLabel = now

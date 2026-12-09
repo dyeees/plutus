@@ -258,6 +258,7 @@ function App() {
     <div className="min-h-screen flex flex-col md:flex-row font-sans selection:bg-[#C8860A]/20 selection:text-[#1E2D26]">
       <Sidebar
         activeTab={activeTab}
+        currentScreen={currentScreen}
         navigate={navigate}
         user={user}
         signOut={signOut}

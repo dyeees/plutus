@@ -14,6 +14,73 @@ import { useState, useEffect } from 'react'
 import type { FormEvent } from 'react'
 import { signup, login, getCurrentUser, logout } from './services/auth'
 
+type RouteParams = { returnTo?: string; record?: any }
+type Route = { screen: string; params: RouteParams }
+
+const ROUTE_STORAGE_KEY = 'plutus:route'
+
+function persistRoute (route: Route) {
+  try {
+    sessionStorage.setItem(ROUTE_STORAGE_KEY, JSON.stringify(route))
+  } catch {
+    // Ignore storage failures (private mode, quota).
+  }
+}
+
+function readStoredRoute (): Route | null {
+  try {
+    const raw = sessionStorage.getItem(ROUTE_STORAGE_KEY)
+
+    if (!raw) return null
+
+    const parsed = JSON.parse(raw)
+
+    if (!parsed || typeof parsed.screen !== 'string') return null
+
+    return { screen: parsed.screen, params: parsed.params || {} }
+  } catch {
+    return null
+  }
+}
+
+function readInitialRoute (): Route {
+  const state = window.history.state
+  const stored = readStoredRoute()
+
+  if (state?.screen) {
+    const stateParams = (state.params || {}) as RouteParams
+    const storedMatches = stored?.screen === state.screen
+
+    return {
+      screen: state.screen as string,
+      params:
+        Object.keys(stateParams).length > 0 || !storedMatches
+          ? stateParams
+          : stored!.params,
+    }
+  }
+
+  return stored ?? { screen: 'dashboard', params: {} }
+}
+
+
+function MissingRecord ({ navigate }: { navigate: (screen: string, params?: RouteParams) => void }) {
+  return (
+    <div className="max-w-md mx-auto border border-black/10 bg-[#EFECE4] rounded-sm p-6 text-center space-y-3">
+      <h2 className="font-serif text-lg text-[#1E2D26]">Record unavailable</h2>
+      <p className="font-mono text-xs text-[#4A6358] leading-relaxed">
+        This record could not be restored after a reload. Open it again from Finances.
+      </p>
+      <button
+        onClick={() => navigate('finances')}
+        className="inline-flex items-center gap-1.5 bg-[#386D59] hover:bg-[#2F5C4A] text-white text-xs font-semibold px-4 py-2 rounded-sm transition-colors"
+      >
+        Back to Finances
+      </button>
+    </div>
+  )
+}
+
 function App() {
   const [authenticated, setAuthenticated] = useState(false)
   const [isCheckingSession, setIsCheckingSession] = useState(true)
@@ -47,6 +114,7 @@ function App() {
       const params = event.state?.params || {}
       setCurrentScreen(screen)
       setScreenParams(params)
+      persistRoute({ screen, params })
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
 
@@ -56,18 +124,17 @@ function App() {
     }
   }, [])
 
-  const [currentScreen, setCurrentScreen] = useState(() => {
-    return window.history.state?.screen || 'dashboard'
-  })
-    useEffect(() => {
+  const [currentScreen, setCurrentScreen] = useState(() => readInitialRoute().screen)
+  const [screenParams, setScreenParams] = useState<RouteParams>(() => readInitialRoute().params)
+
+  useEffect(() => {
+    persistRoute({ screen: currentScreen, params: screenParams })
     window.history.replaceState(
-      { screen: currentScreen },
+      { screen: currentScreen, params: screenParams },
       '',
       window.location.pathname
     )
   }, [])
-
-  const [screenParams, setScreenParams] = useState<{ returnTo?: string; record?: any }>({})
 
   const [busy, setBusy] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
@@ -103,8 +170,10 @@ function App() {
         })
         
         setCurrentScreen('dashboard')
+        setScreenParams({})
+        persistRoute({ screen: 'dashboard', params: {} })
         window.history.replaceState(
-          { screen: 'dashboard' },
+          { screen: 'dashboard', params: {} },
           '', window.location.pathname
         )
         setAuthenticated(true)
@@ -160,22 +229,22 @@ function App() {
     ? 'finances'
     : currentScreen
 
-  function navigate(screen: string, params: { returnTo?: string; record?: any } = {}) {
-    if (screen === 'add-record') {
-      setScreenParams({
-        returnTo: currentScreen === 'add-record'
-          ? screenParams.returnTo
-          : currentScreen,
-      })
-    } else {
-      setScreenParams(params)
-    }
+  function navigate(screen: string, params: RouteParams = {}) {
+    const nextParams: RouteParams = screen === 'add-record'
+      ? {
+          returnTo: currentScreen === 'add-record'
+            ? screenParams.returnTo
+            : currentScreen,
+        }
+      : params
 
+    setScreenParams(nextParams)
     window.history.pushState(
-      { screen, params },
+      { screen, params: nextParams },
       '',
       window.location.pathname
     )
+    persistRoute({ screen, params: nextParams })
 
     if (screen === 'settings') {
       setSettingsResetToken(token => token + 1)
@@ -209,11 +278,15 @@ function App() {
           {currentScreen === 'calendar' && <Calendar navigate={navigate} />}
 
           {currentScreen === 'record-detail' && (
-            <RecordDetail
-              record={screenParams.record}
-              navigate={navigate}
-              returnTo={screenParams.returnTo}
-            />
+            screenParams.record ? (
+              <RecordDetail
+                record={screenParams.record}
+                navigate={navigate}
+                returnTo={screenParams.returnTo}
+              />
+            ) : (
+              <MissingRecord navigate={navigate} />
+            )
           )}
 
           {currentScreen === 'settings' && (
@@ -232,11 +305,15 @@ function App() {
           )}
 
           {currentScreen === 'edit-record' && (
-            <EditRecord 
-              record={screenParams.record}
-              onCancel={() => navigate('record-detail', { record: screenParams.record })}
-              onSaved={(updatedRecord) => navigate('record-detail', { record: updatedRecord })}
-            />
+            screenParams.record ? (
+              <EditRecord
+                record={screenParams.record}
+                onCancel={() => navigate('record-detail', { record: screenParams.record })}
+                onSaved={(updatedRecord) => navigate('record-detail', { record: updatedRecord })}
+              />
+            ) : (
+              <MissingRecord navigate={navigate} />
+            )
           )}
         </main>
       </div>

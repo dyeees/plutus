@@ -1,4 +1,4 @@
-import { AlertTriangle, X } from 'lucide-react'
+import { AlertTriangle} from 'lucide-react'
 
 type ConfirmDialogProps = {
   open: boolean
@@ -22,7 +22,12 @@ export default function ConfirmDialog ({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/40 p-4 overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/40 p-4 overflow-y-auto"
+      onClick={event => {
+        if (event.target === event.currentTarget && !isSubmitting) onCancel()
+      }}
+    >
       <div className="w-full max-w-md my-8 bg-[#EFECE4] border border-black/15 rounded-sm shadow-xl divide-y divide-black/10">
         <div className="p-4 sm:p-5 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -36,16 +41,6 @@ export default function ConfirmDialog ({
               <h3 className="font-serif text-lg text-[#1E2D26]">{title}</h3>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={isSubmitting}
-            className="p-1.5 text-[#7A9488] hover:text-[#1E2D26] hover:bg-[#E8E4DA] rounded-sm transition-colors disabled:opacity-50"
-            aria-label="Close confirmation dialog"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
 
         <div className="p-4 sm:p-5">

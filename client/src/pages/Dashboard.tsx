@@ -391,15 +391,15 @@ export default function Dashboard({ navigate }: DashboardProps) {
         </div>
         
           {nextBill ? (
-            <div className="relative border border-[#C8860A]/30 bg-linear-to-r from-[#FDF8F0] to-[#FAF5E8] rounded-sm p-5 sm:p-6 shadow-sm overflow-hidden">
+            <div className="relative border border-[#C8860A]/30 bg-linear-to-r from-[#FDF8F0] to-[#FAF5E8] rounded-sm p-4 sm:p-6 shadow-sm overflow-hidden">
               <div className="absolute top-0 right-0 w-24 h-24 pointer-events-none overflow-hidden opacity-10">
                 <div className="rotate-45 transform origin-bottom-left translate-x-8 -translate-y-4 font-mono text-[10px] tracking-widest text-[#C8860A] uppercase border-b border-[#C8860A] py-1 text-center">
                   PAYMENT SLIP
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-                <div className="space-y-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-5">
+                <div className="space-y-1.5 sm:space-y-2">
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <span className="font-mono text-[10px] tracking-wider uppercase px-2 py-0.5 rounded-xs bg-[#C8860A]/12 text-[#C8860A] border border-[#C8860A]/30 font-medium">
                       Next Due Obligation
@@ -423,23 +423,23 @@ export default function Dashboard({ navigate }: DashboardProps) {
                   <div>
                     <h3
                       onClick={() => navigate('record-detail', { record: nextBill, returnTo: 'dashboard' })}
-                      className="font-serif text-xl sm:text-2xl text-[#1E2D26] hover:text-[#C8860A] transition-colors cursor-pointer"
+                      className="font-serif text-lg sm:text-2xl text-[#1E2D26] hover:text-[#C8860A] transition-colors cursor-pointer"
                     >
                       {nextBill.name}     
                     </h3>
                     <p className="text-xs text-[#4A6358] mt-0.5 font-mono">
                       Category: <span className="text-[#1E2D26]">{nextBill.category}</span> · Recurrence: {nextBill.recurrence}
-                      {nextBill.notes && <span className="text-[#7A9488]"> — {nextBill.notes}</span>}
+                      {nextBill.notes && <span className="text-[#7A9488] hidden sm:inline"> — {nextBill.notes}</span>}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-5 border-t sm:border-t-0 pt-4 sm:pt-0 border-black/10">
+                <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-5 border-t sm:border-t-0 pt-3 sm:pt-0 border-black/10">
                   <div className="text-left sm:text-right">
                     <span className="font-mono text-[10px] uppercase tracking-wider text-[#7A9488] block">
                       Amount Due
                     </span>
-                    <span className="font-mono text-2xl sm:text-3xl font-semibold tabular-numbers text-[#1E2D26]">
+                    <span className="font-mono text-xl sm:text-3xl font-semibold tabular-numbers text-[#1E2D26]">
                       {formatAmount(nextBill.amount, nextBill.category, nextBill.occurrenceAmount)}
                     </span>
                   </div>

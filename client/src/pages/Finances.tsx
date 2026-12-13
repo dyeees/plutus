@@ -252,13 +252,13 @@ export default function Finances({ navigate }: FinancesProps) {
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-black/10 bg-[#E2DED4] text-[#4A6358] font-mono uppercase tracking-[0.15em] text-[10px]">
-                <th className="py-3 px-4 w-14">Status</th>
+                <th className="py-3 px-4 w-14 hidden sm:table-cell">Status</th>
                 <th className="py-3 px-4">Due Date</th>
                 <th className="py-3 px-4">Payee / Obligation</th>
-                <th className="py-3 px-4">Category</th>
-                <th className="py-3 px-4">Recurrence</th>
+                <th className="py-3 px-4 hidden sm:table-cell">Category</th>
+                <th className="py-3 px-4 hidden sm:table-cell">Recurrence</th>
                 <th className="py-3 px-4 text-right">Amount</th>
-                <th className="py-3 px-4 text-center">Audit</th>
+                <th className="py-3 px-4 text-center hidden sm:table-cell">Audit</th>
               </tr>
             </thead>
 
@@ -269,7 +269,7 @@ export default function Finances({ navigate }: FinancesProps) {
                   key={`${record.type}-${record.id}-${record.occurrenceId ?? record.installmentId ?? 0}`}
                   className="border-b border-black/5 hover:bg-[#E8E4DA] transition-colors group cursor-pointer"
                 >
-                  <td className="py-3.5 px-4 text-center" onClick={e => e.stopPropagation()}>
+                  <td className="py-3.5 px-4 text-center hidden sm:table-cell" onClick={e => e.stopPropagation()}>
                     <div
                       title={record.displayStatus.label}
                       aria-label={record.displayStatus.label}
@@ -298,7 +298,7 @@ export default function Finances({ navigate }: FinancesProps) {
                     )}
                   </td>
 
-                  <td className="py-3.5 px-4">
+                  <td className="py-3.5 px-4 hidden sm:table-cell">
                     {(() => {
                       const cat = formatCategory[record.classification as keyof typeof formatCategory]
                       return cat ? (
@@ -314,7 +314,7 @@ export default function Finances({ navigate }: FinancesProps) {
                     })()}
                   </td>
 
-                  <td className="py-3.5 px-4 font-mono text-[#4A6358] whitespace-nowrap">
+                  <td className="py-3.5 px-4 font-mono text-[#4A6358] whitespace-nowrap hidden sm:table-cell">
                     {record.recurrence}
                   </td>
 
@@ -328,14 +328,14 @@ export default function Finances({ navigate }: FinancesProps) {
                     </div>
                   </td>
 
-                  <td className="py-3.5 px-4 text-center">
+                  <td className="py-3.5 px-4 text-center hidden sm:table-cell">
                     <ChevronRight className="w-4 h-4 text-[#7A9488] mx-auto" />
                   </td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
-              <tr className="border-t-2 border-black/12 bg-[#E2DED4] font-mono text-xs">
+              <tr className="border-t-2 border-black/12 bg-[#E2DED4] font-mono text-xs hidden sm:table-row">
                 <td colSpan={5} className="py-3 px-4 text-[#4A6358] uppercase tracking-wider">
                   Summary Total ({sortedRecords.length} records)
                 </td>
@@ -345,6 +345,16 @@ export default function Finances({ navigate }: FinancesProps) {
                   ), 0))}
                 </td>
                 <td></td>
+              </tr>
+              <tr className="border-t-2 border-black/12 bg-[#E2DED4] font-mono text-xs sm:hidden">
+                <td colSpan={2} className="py-3 px-4 text-[#4A6358] uppercase tracking-wider">
+                  Summary Total ({sortedRecords.length} records)
+                </td>
+                <td className="py-3 px-4 text-right font-mono font-semibold tabular-numbers text-sm text-[#1E2D26]">
+                  {formatMoney(sortedRecords.reduce((total, record) => (
+                    total + (isAmountUnset(record.classification, record.occurrenceAmount) ? 0 : Number(record.amount || 0))
+                  ), 0))}
+                </td>
               </tr>
             </tfoot>
           </table>

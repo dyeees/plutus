@@ -150,7 +150,7 @@ function Settings({
     'inline-flex items-center justify-center gap-1.5 h-8 px-3 text-[11px] font-mono uppercase tracking-wider text-[#386D59] bg-transparent border border-[#386D59]/40 hover:bg-[#386D59]/10 hover:text-[#2F5C4A] rounded-sm transition-colors shrink-0 disabled:opacity-60 disabled:cursor-not-allowed'
 
   const deleteButtonClass =
-    'inline-flex items-center justify-center gap-1.5 h-8 px-3 text-[11px] font-mono uppercase tracking-wider text-white bg-[#C0392B] border border-[#C0392B] hover:bg-[#a12d20] rounded-sm transition-colors shrink-0 disabled:opacity-60 disabled:cursor-not-allowed'
+    'inline-flex items-center justify-center gap-1.5 h-8 px-3 text-[11px] font-mono uppercase tracking-wider text-[#A93226] bg-transparent border border-[#C0392B]/30 hover:bg-[#C0392B]/10 hover:border-[#C0392B]/50 rounded-sm transition-colors shrink-0 disabled:opacity-60 disabled:cursor-not-allowed'
 
   const activeSectionMeta = settingsSections.find(
     section => section.title === activeSection,

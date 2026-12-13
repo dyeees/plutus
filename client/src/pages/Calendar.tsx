@@ -130,6 +130,11 @@ export default function Calendar({ navigate }: CalendarProps) {
       .reduce((acc, b) => acc + Number(b?.amount || 0), 0)
   }, [billsByDay])
 
+  const monthCount = useMemo(
+    () => Object.values(billsByDay).flat().length,
+    [billsByDay],
+  )
+
   const activeDayBills = selectedDay ? (billsByDay[selectedDay] || []) : []
   const activeDayTotal = activeDayBills.reduce((acc, b) => acc + (b.amount || 0), 0)
 
@@ -143,7 +148,7 @@ export default function Calendar({ navigate }: CalendarProps) {
               Timeline Register
             </span>
             <span className="font-mono text-xs text-[#4A6358]">
-              # Scheduled Payments
+              {monthCount} Scheduled Payment{monthCount === 1 ? '' : 's'}
             </span>
           </div>
           <h2 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#1E2D26]">

@@ -193,12 +193,12 @@ export default function Calendar({ navigate }: CalendarProps) {
           </div>
 
           {/* Days Grid */}
-          <div className="grid grid-cols-7 gap-1.5">
+          <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
             {/* Empty cells before start of month */}
             {Array.from({ length: firstDayOfWeek }).map((_, i) => (
               <div
                 key={`empty-${i}`}
-                className="min-h-18 sm:min-h-21 bg-[#F7F4EE]/60 border border-black/5 rounded-xs"
+                className="min-h-12 sm:min-h-21 bg-[#F7F4EE]/60 border border-black/5 rounded-xs"
               />
             ))}
 
@@ -217,7 +217,7 @@ export default function Calendar({ navigate }: CalendarProps) {
                 <button
                   key={dayNum}
                   onClick={() => setSelectedDay(dayNum)}
-                  className={`min-h-18 sm:min-h-21 p-2 rounded-xs text-left border flex flex-col justify-between transition-all duration-150 relative ${
+                  className={`min-h-12 sm:min-h-21 p-1.5 sm:p-2 rounded-xs text-left border flex flex-col justify-between transition-all duration-150 relative ${
                     isSelected
                       ? 'border-[#C8860A] bg-[#FDF8F0] ring-1 ring-[#C8860A]/30 shadow-sm'
                       : hasBills
@@ -257,11 +257,11 @@ export default function Calendar({ navigate }: CalendarProps) {
                   </div>
 
                   {hasBills ? (
-                    <div className="space-y-0.5 mt-1">
+                    <div className="space-y-0.5 mt-1 hidden sm:block">
                       <div className="font-mono text-[9px] text-[#4A6358] truncate leading-tight">
                         {dayBills.length === 1 ? dayBills[0].name : `${dayBills.length} obligations`}
                       </div>
-                      <div className="font-mono text-[10px] font-semibold tabular-numbers text-[#1E2D26]">
+                      <div className="font-mono text-[10px] font-semibold tabular-numbers text-[#1E2D26] truncate">
                         {formatMoney(daySum)}
                       </div>
                     </div>
@@ -406,7 +406,7 @@ export default function Calendar({ navigate }: CalendarProps) {
 
           {/* Footer */}
           <div className="pt-4 mt-4 border-t border-black/8 flex items-center justify-between text-xs font-mono text-[#4A6358]">
-            <span>CURRENT MONTHLY TOTAL</span>
+            <span>MONTHLY TOTAL</span>
             <span className="text-[#1E2D26] font-semibold tabular-numbers">{formatMoney(monthTotal)}</span>
           </div>
         </div>

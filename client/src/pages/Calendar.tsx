@@ -300,7 +300,7 @@ export default function Calendar({ navigate }: CalendarProps) {
                   No commitments due.
                 </p>
                 <button
-                  onClick={() => navigate('add-bill')}
+                  onClick={() => navigate('add-record')}
                   className="text-xs font-mono text-[#C8860A] hover:underline inline-block mt-1"
                 >
                   + Add bill for this date

@@ -335,26 +335,8 @@ export default function Finances({ navigate }: FinancesProps) {
               ))}
             </tbody>
             <tfoot>
-              <tr className="border-t-2 border-black/12 bg-[#E2DED4] font-mono text-xs hidden sm:table-row">
-                <td colSpan={5} className="py-3 px-4 text-[#4A6358] uppercase tracking-wider">
-                  Summary Total ({sortedRecords.length} records)
-                </td>
-                <td className="py-3 px-4 text-right font-mono font-semibold tabular-numbers text-sm text-[#1E2D26]">
-                  {formatMoney(sortedRecords.reduce((total, record) => (
-                    total + (isAmountUnset(record.classification, record.occurrenceAmount) ? 0 : Number(record.amount || 0))
-                  ), 0))}
-                </td>
-                <td></td>
-              </tr>
-              <tr className="border-t-2 border-black/12 bg-[#E2DED4] font-mono text-xs sm:hidden">
-                <td colSpan={2} className="py-3 px-4 text-[#4A6358] uppercase tracking-wider">
-                  Summary Total ({sortedRecords.length} records)
-                </td>
-                <td className="py-3 px-4 text-right font-mono font-semibold tabular-numbers text-sm text-[#1E2D26]">
-                  {formatMoney(sortedRecords.reduce((total, record) => (
-                    total + (isAmountUnset(record.classification, record.occurrenceAmount) ? 0 : Number(record.amount || 0))
-                  ), 0))}
-                </td>
+              <tr className="border-t-2 border-black/12 bg-[#E2DED4]">
+                <td colSpan={7} className="py-3 px-4 font-mono text-[10px] uppercase tracking-[0.15em]">&nbsp;</td>
               </tr>
             </tfoot>
           </table>

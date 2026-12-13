@@ -200,7 +200,6 @@ export default function Dashboard({ navigate }: DashboardProps) {
     return { label: `Due in ${diffDays}d`, isUrgent: false }
   })() : null
 
-  // Mirrors the Sidebar footer warning, shown on mobile where the sidebar is hidden.
   const unsetBills = bills.filter(
     bill => bill.status !== 'paid' && isAmountUnset(bill.classification, bill.occurrenceAmount),
   )
@@ -307,7 +306,43 @@ export default function Dashboard({ navigate }: DashboardProps) {
       {/* Records exist */}
       {!isLoading && !error && hasRecords && (
         <>
-        <div className="border border-black/10 bg-[#EFECE4] rounded-sm divide-y sm:divide-y-0 sm:divide-x divide-black/8 grid grid-cols-1 sm:grid-cols-3">
+        <div className="border border-black/10 bg-[#EFECE4] rounded-sm">
+          {/* Mobile: compact rows */}
+          <div className="sm:hidden divide-y divide-black/8">
+            <div className="px-4 py-2.5 flex items-center justify-between gap-3">
+              <span className="font-mono text-[10px] tracking-wider uppercase text-[#4A6358]">
+                Total Commitment
+              </span>
+              <span className="font-mono text-base font-semibold tabular-numbers text-[#1E2D26]">
+                {formatMoney(totalCommitted)}
+              </span>
+            </div>
+
+            <div className="px-4 py-2.5 flex items-center justify-between gap-3">
+              <span className="font-mono text-[10px] tracking-wider uppercase text-[#2E7D52] flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#2E7D52]" />
+                Settled
+                <span className="text-[#7A9488] normal-case">· {percentSettled}%</span>
+              </span>
+              <span className="font-mono text-base font-semibold tabular-numbers text-[#2E7D52]">
+                {formatMoney(settledAmount)}
+              </span>
+            </div>
+
+            <div className="px-4 py-2.5 flex items-center justify-between gap-3">
+              <span className="font-mono text-[10px] tracking-wider uppercase text-[#C8860A] flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C8860A]" />
+                Outstanding
+                <span className="text-[#7A9488] normal-case">· {pendingRecords.length} due</span>
+              </span>
+              <span className="font-mono text-base font-semibold tabular-numbers text-[#1E2D26]">
+                {formatMoney(outstandingAmount)}
+              </span>
+            </div>
+          </div>
+
+          {/* Desktop: three cards */}
+          <div className="hidden sm:grid sm:grid-cols-3 sm:divide-x divide-black/8">
           {/* Column 1: Total Committed */}
           <div className="p-4 sm:p-5 space-y-2">
             <div className="flex items-center justify-between text-[11px] font-mono tracking-wider uppercase text-[#4A6358]">
@@ -351,6 +386,7 @@ export default function Dashboard({ navigate }: DashboardProps) {
               {formatMoney(outstandingAmount)}
             </div>
             <p className="text-[11px] text-[#7A9488] font-mono">Remaining unpaid balance</p>
+          </div>
           </div>
         </div>
         
@@ -439,7 +475,7 @@ export default function Dashboard({ navigate }: DashboardProps) {
         <div className="p-4 sm:p-5 flex items-center justify-between">
           <div>
             <h3 className="font-serif text-lg font-medium text-[#1E2D26]">Ledger Snapshot</h3>
-            <p className="text-xs text-[#4A6358] font-mono">Recent entries &amp; upcoming schedules</p>
+            <p className="text-xs text-[#4A6358] font-mono">Upcoming schedules</p>
           </div>
           <button
             onClick={() => navigate('finances')}

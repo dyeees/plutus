@@ -29,6 +29,7 @@ function Settings({
   const [activeSection, setActiveSection] = useState<string | null>(null)
   const [editing, setEditing] = useState<EditingField>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
   const [nameDraft, setNameDraft] = useState('')
   const [emailDraft, setEmailDraft] = useState('')
@@ -41,6 +42,7 @@ function Settings({
   const [deletePassword, setDeletePassword] = useState('')
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [isDeleting, setIsDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   useEffect(() => {
     function handlePopState() {
@@ -71,6 +73,7 @@ function Settings({
 
   function resetEditing() {
     setEditing(null)
+    setSaveError('')
     setEmailPassword('')
     setCurrentPassword('')
     setNewPassword('')
@@ -87,6 +90,7 @@ function Settings({
 
     try {
       setIsSaving(true)
+      setSaveError('')
 
       const updated = await updateProfile({
         name: payload.name ?? user.name,
@@ -99,6 +103,9 @@ function Settings({
       resetEditing()
     } catch (error) {
       console.error('Failed to update account:', error)
+      setSaveError(
+        error instanceof Error ? error.message : 'Unable to update account.',
+      )
     } finally {
       setIsSaving(false)
     }
@@ -107,6 +114,7 @@ function Settings({
   function startEditing(field: Exclude<EditingField, null>) {
     if (field === 'name') setNameDraft(user?.name ?? '')
     if (field === 'email') setEmailDraft(user?.email ?? '')
+    setSaveError('')
     setEditing(field)
   }
 
@@ -128,10 +136,14 @@ function Settings({
 
     try {
       setIsDeleting(true)
+      setDeleteError('')
       await deleteAccount(deletePassword)
       onAccountDeleted()
     } catch (error) {
       console.error('Failed to delete account:', error)
+      setDeleteError(
+        error instanceof Error ? error.message : 'Unable to delete account.',
+      )
     } finally {
       setIsDeleting(false)
     }
@@ -192,6 +204,12 @@ function Settings({
         </div>
       ) : (
         <div className="bg-[#EFECE4] border border-[#1E2D26]/10 rounded-sm p-4 sm:p-5 space-y-4">
+          {saveError && (
+            <div className="border border-[#C0392B]/30 bg-[#C0392B]/8 px-3.5 py-2.5 rounded-sm">
+              <p className="text-xs text-[#C0392B] font-mono">{saveError}</p>
+            </div>
+          )}
+
           {/* Name */}
           <div className="space-y-2 border-b border-black/8 pb-4">
             {editing === 'name' ? (
@@ -362,6 +380,10 @@ function Settings({
                   </div>
                 </div>
 
+                {newPassword && confirmPassword && newPassword !== confirmPassword && (
+                  <p className="font-mono text-xs text-[#C0392B]">Passwords do not match.</p>
+                )}
+
                 <div className="flex items-center justify-end gap-2">
                   <button
                     type="button"
@@ -417,6 +439,9 @@ function Settings({
                   <p className="font-mono text-xs text-[#4A6358] mt-1">
                     This permanently removes your account, bills, and loans. This cannot be undone.
                   </p>
+                  {deleteError && (
+                    <p className="font-mono text-xs text-[#C0392B] mt-2">{deleteError}</p>
+                  )}
                 </div>
 
                 <label htmlFor="delete-password" className="text-xs font-mono text-[#4A6358]">
@@ -427,7 +452,10 @@ function Settings({
                   type="password"
                   autoComplete="current-password"
                   value={deletePassword}
-                  onChange={event => setDeletePassword(event.target.value)}
+                  onChange={event => {
+                    setDeletePassword(event.target.value)
+                    setDeleteError('')
+                  }}
                   className={inputClass}
                 />
 
@@ -439,7 +467,10 @@ function Settings({
                     id="delete-confirm"
                     type="text"
                     value={deleteConfirmText}
-                    onChange={event => setDeleteConfirmText(event.target.value)}
+                    onChange={event => {
+                      setDeleteConfirmText(event.target.value)
+                      setDeleteError('')
+                    }}
                     placeholder="DELETE"
                     className={inputClass}
                   />
@@ -458,6 +489,7 @@ function Settings({
                       setShowDeleteConfirm(false)
                       setDeletePassword('')
                       setDeleteConfirmText('')
+                      setDeleteError('')
                     }}
                     disabled={isDeleting}
                     className={cancelButtonClass}
@@ -469,7 +501,10 @@ function Settings({
             ) : (
               <button
                 type="button"
-                onClick={() => setShowDeleteConfirm(true)}
+                onClick={() => {
+                  setDeleteError('')
+                  setShowDeleteConfirm(true)
+                }}
                 className={deleteButtonClass}
               >
                 <Trash2 className="w-3 h-3" />

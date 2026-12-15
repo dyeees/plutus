@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { UserRound, ChevronRight, LogOut, LoaderCircle, Pencil, Trash2, Sliders } from 'lucide-react'
+import { UserRound, ChevronRight, LogOut, LoaderCircle, Pencil, Trash2, Sliders, Bell } from 'lucide-react'
 
 import Dropdown from '../components/Dropdown'
 import { CURRENCIES, getCurrencyCode, setCurrencyCode, type CurrencyCode } from '../lib/currency'
 import { formatMoney } from '../lib/format'
+import { getRemindersEnabled, setRemindersEnabled } from '../lib/notifications'
 import { updateProfile, deleteAccount } from '../services/auth'
 
 type SettingsProps = {
@@ -20,6 +21,7 @@ type EditingField = 'name' | 'email' | 'password' | null
 const settingsSections = [
   { title: 'Account', description: 'Manage your account', icon: UserRound },
   { title: 'Preferences', description: 'App defaults', icon: Sliders },
+  { title: 'Notifications', description: 'Reminders and alerts', icon: Bell },
 ]
 
 function Settings({
@@ -45,6 +47,13 @@ function Settings({
     if (!match) return
     setCurrencyCode(match.code)
     setCurrency(match.code)
+  }
+
+  const [remindersEnabled, setReminders] = useState(() => getRemindersEnabled())
+
+  function changeReminders(enabled: boolean) {
+    setRemindersEnabled(enabled)
+    setReminders(enabled)
   }
 
   const [nameDraft, setNameDraft] = useState('')
@@ -235,13 +244,45 @@ function Settings({
               buttonClassName="font-mono text-[12px]"
               optionClassName="text-[12px]"
             />
+            <div className="flex items-center justify-between text-xs font-mono text-[#4A6358]">
+              <span>Preview</span>
+              <span className="text-[#1E2D26] font-semibold tabular-numbers">
+                {formatMoney(1234.5)}
+              </span>
+            </div>
           </div>
-
-          <div className="pt-3 border-t border-black/8 flex items-center justify-between text-xs font-mono text-[#4A6358]">
-            <span>Preview</span>
-            <span className="text-[#1E2D26] font-semibold tabular-numbers">
-              {formatMoney(1234.5)}
-            </span>
+        </div>
+      ) : activeSection === 'Notifications' ? (
+        <div className="bg-[#EFECE4] border border-[#1E2D26]/10 rounded-sm px-4 pb-4 pt-2.5 sm:px-5 sm:pb-5 sm:pt-3 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <label htmlFor="pref-reminders" className="text-xs uppercase font-mono font-bold text-[#1E2D26]">
+                Reminders
+              </label>
+              <p className="font-mono text-xs text-[#4A6358] mt-1">
+                Due-date reminders for bills and loans.
+              </p>
+            </div>
+            <button
+              id="pref-reminders"
+              type="button"
+              role="switch"
+              aria-checked={remindersEnabled}
+              onClick={() => changeReminders(!remindersEnabled)}
+              className={`relative mt-1 inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
+                remindersEnabled
+                  ? 'bg-[#386D59] border-[#386D59]'
+                  : 'bg-[#1E2D26]/15 border-[#1E2D26]/30'
+              }`}
+            >
+              <span
+                className={`absolute top-1/2 h-4 w-4 -translate-y-1/2 rounded-full shadow-sm transition-all ${
+                  remindersEnabled
+                    ? 'left-6 bg-white'
+                    : 'left-1 bg-white'
+                }`}
+              />
+            </button>
           </div>
         </div>
       ) : (

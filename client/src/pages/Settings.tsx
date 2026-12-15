@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { UserRound, ChevronRight, LogOut, LoaderCircle, Pencil, Trash2 } from 'lucide-react'
+import { UserRound, ChevronRight, LogOut, LoaderCircle, Pencil, Trash2, Sliders } from 'lucide-react'
 
+import Dropdown from '../components/Dropdown'
+import { CURRENCIES, getCurrencyCode, setCurrencyCode, type CurrencyCode } from '../lib/currency'
+import { formatMoney } from '../lib/format'
 import { updateProfile, deleteAccount } from '../services/auth'
 
 type SettingsProps = {
@@ -16,6 +19,7 @@ type EditingField = 'name' | 'email' | 'password' | null
 
 const settingsSections = [
   { title: 'Account', description: 'Manage your account', icon: UserRound },
+  { title: 'Preferences', description: 'App defaults', icon: Sliders },
 ]
 
 function Settings({
@@ -30,6 +34,18 @@ function Settings({
   const [editing, setEditing] = useState<EditingField>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+
+  const [currency, setCurrency] = useState<CurrencyCode>(() => getCurrencyCode())
+  const currencyLabels = CURRENCIES.map(item => item.label)
+  const currencyLabel =
+    CURRENCIES.find(item => item.code === currency)?.label ?? currencyLabels[0]
+
+  function changeCurrency(label: string) {
+    const match = CURRENCIES.find(item => item.label === label)
+    if (!match) return
+    setCurrencyCode(match.code)
+    setCurrency(match.code)
+  }
 
   const [nameDraft, setNameDraft] = useState('')
   const [emailDraft, setEmailDraft] = useState('')
@@ -201,6 +217,32 @@ function Settings({
             <ChevronRight size={18} className="text-[#1E2D26]/40" />
           </button>
         ))}
+        </div>
+      ) : activeSection === 'Preferences' ? (
+        <div className="bg-[#EFECE4] border border-[#1E2D26]/10 rounded-sm p-4 sm:p-5 space-y-4">
+          <div className="space-y-2">
+            <label htmlFor="pref-currency" className="text-xs font-mono text-[#4A6358]">
+              Currency
+            </label>
+            <p className="font-mono text-[11px] text-[#7A9488]">
+              Used for every amount in the app. Existing records are not converted.
+            </p>
+            <Dropdown
+              id="pref-currency"
+              value={currencyLabel}
+              options={currencyLabels}
+              onChange={changeCurrency}
+              buttonClassName="font-mono text-[12px]"
+              optionClassName="text-[12px]"
+            />
+          </div>
+
+          <div className="pt-3 border-t border-black/8 flex items-center justify-between text-xs font-mono text-[#4A6358]">
+            <span>Preview</span>
+            <span className="text-[#1E2D26] font-semibold tabular-numbers">
+              {formatMoney(1234.5)}
+            </span>
+          </div>
         </div>
       ) : (
         <div className="bg-[#EFECE4] border border-[#1E2D26]/10 rounded-sm p-4 sm:p-5 space-y-4">

@@ -9,6 +9,7 @@ type DropdownProps<T extends string> = {
   disabled?: boolean
   className?: string
   buttonClassName?: string
+  optionClassName?: string
 }
 
 function Dropdown<T extends string>({
@@ -19,6 +20,7 @@ function Dropdown<T extends string>({
   disabled = false,
   className = '',
   buttonClassName = 'font-mono text-[12px] sm:text-[13px]',
+  optionClassName = 'text-[12px] sm:text-[13px]',
 }: DropdownProps<T>) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
@@ -134,7 +136,7 @@ function Dropdown<T extends string>({
               onMouseDown={e => e.preventDefault()}
               onClick={() => select(option)}
               onMouseEnter={() => setActive(i)}
-              className={`cursor-pointer px-3.5 py-2 font-mono text-[12px] sm:text-[13px] ${
+              className={`cursor-pointer px-3.5 py-2 font-mono ${optionClassName} ${
                 i === active
                   ? 'bg-[#F3F0E8] text-[#C8860A]'
                   : 'text-[#1E2D26]'

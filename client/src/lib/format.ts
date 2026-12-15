@@ -1,11 +1,6 @@
-const PHP = new Intl.NumberFormat('en-PH', {
-  style: 'currency',
-  currency: 'PHP',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})
+import { formatCurrency } from './currency'
 
-export const formatMoney = (value: number) => PHP.format(value)
+export const formatMoney = (value: number) => formatCurrency(value)
 
 export function formatDate(value: unknown): string {
   if (!value) return '—'

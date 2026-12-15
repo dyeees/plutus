@@ -5,6 +5,7 @@ import { Receipt, Landmark, Calculator } from 'lucide-react'
 import { saveBill } from '../services/bills'
 import { saveLoan } from '../services/loans'
 import { formatMoney } from '../lib/format'
+import { getCurrencyCode, getCurrencySymbol } from '../lib/currency'
 
 export const CLASSIFICATIONS = [
   'Housing',
@@ -159,11 +160,11 @@ function RecordForm({ onCancel }: { onCancel: () => void }) {
                 <div className="space-y-1.5">
                   <label htmlFor="record-amount" className="text-xs font-mono text-[#4A6358] flex items-center justify-between">
                     <span>Total Amount </span>
-                    <span className="text-[10px] text-[#7A9488] font-mono mr-1">PHP</span>
+                    <span className="text-[10px] text-[#7A9488] font-mono mr-1">{getCurrencyCode()}</span>
                   </label>
                   <div className="relative">
                     <span className="absolute left-3.5 top-[0.54rem] font-mono text-[#C8860A]">
-                      ₱
+                      {getCurrencySymbol()}
                     </span>
                     <input
                       id="record-amount"
@@ -265,11 +266,11 @@ function RecordForm({ onCancel }: { onCancel: () => void }) {
                 <div className="space-y-1.5">
                   <label htmlFor="loan-amount" className="text-xs font-mono text-[#4A6358] flex items-center justify-between">
                     <span>Total Amount </span>
-                    <span className="text-[10px] text-[#7A9488] font-mono mr-1">PHP</span>
+                    <span className="text-[10px] text-[#7A9488] font-mono mr-1">{getCurrencyCode()}</span>
                   </label>
                   <div className="relative">
                     <span className="absolute left-3.5 top-[0.54rem] font-mono text-[#C8860A]">
-                      ₱
+                      {getCurrencySymbol()}
                     </span>
                     <input
                       id="loan-amount"

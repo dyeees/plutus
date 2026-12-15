@@ -6,6 +6,7 @@ import { CLASSIFICATIONS } from './RecordForm'
 import { formatMoney, isAmountUnset } from '../lib/format'
 import { updateBill, getBills } from '../services/bills'
 import { updateLoan, getLoans } from '../services/loans'
+import { getCurrencyCode, getCurrencySymbol } from '../lib/currency'
 
 type EditRecordProps = {
   record: any
@@ -280,11 +281,11 @@ export default function EditRecord({ record, onCancel, onSaved }: EditRecordProp
                     className="text-xs font-mono text-[#4A6358] flex items-center justify-between"
                   >
                     <span>Total Amount</span>
-                    <span className="text-[10px] text-[#7A9488] font-mono mr-1">PHP</span>
+                    <span className="text-[10px] text-[#7A9488] font-mono mr-1">{getCurrencyCode()}</span>
                   </label>
                   <div className="relative">
                     <span className="absolute left-3.5 top-[0.54rem] font-mono text-[#C8860A]">
-                      ₱
+                      {getCurrencySymbol()}
                     </span>
                     <input
                       id="edit-bill-amount"
@@ -404,11 +405,11 @@ export default function EditRecord({ record, onCancel, onSaved }: EditRecordProp
                     className="text-xs font-mono text-[#4A6358] flex items-center justify-between"
                   >
                     <span>Principal Amount</span>
-                    <span className="text-[10px] text-[#7A9488] font-mono mr-1">PHP</span>
+                    <span className="text-[10px] text-[#7A9488] font-mono mr-1">{getCurrencyCode()}</span>
                   </label>
                   <div className="relative">
                     <span className="absolute left-3.5 top-[0.54rem] font-mono text-[#C8860A]">
-                      ₱
+                      {getCurrencySymbol()}
                     </span>
                     <input
                       id="edit-loan-amount"

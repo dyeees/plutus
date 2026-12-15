@@ -13,6 +13,7 @@ import './index.css'
 import { useState, useEffect } from 'react'
 import type { FormEvent } from 'react'
 import { signup, login, getCurrentUser, logout } from './services/auth'
+import { CURRENCY_CHANGED_EVENT } from './lib/currency'
 
 type RouteParams = { returnTo?: string; record?: any }
 type Route = { screen: string; params: RouteParams }
@@ -86,6 +87,16 @@ function App() {
   const [isCheckingSession, setIsCheckingSession] = useState(true)
   const [user, setUser] = useState<{name: string, email: string} | null>(null)
   const [settingsResetToken, setSettingsResetToken] = useState(0)
+  const [, setCurrencyVersion] = useState(0)
+
+  useEffect(() => {
+    function handleCurrencyChanged() {
+      setCurrencyVersion(version => version + 1)
+    }
+
+    window.addEventListener(CURRENCY_CHANGED_EVENT, handleCurrencyChanged)
+    return () => window.removeEventListener(CURRENCY_CHANGED_EVENT, handleCurrencyChanged)
+  }, [])
   useEffect(() => {
     async function checkSession() {
       try {
